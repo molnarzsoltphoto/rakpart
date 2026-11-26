@@ -203,6 +203,7 @@ const GEN={
   kettle:{e:'🫖',n:'Teáskanna',c:'drink',u:2,pre:1},pot:{e:'🪴',n:'Virágcserép',c:'flower',u:4,pre:1},
   rail:{e:'🚉',n:'Állomás',c:'rail',u:6},market:{e:'🛒',n:'Piaci kocsi',c:'market',u:10},craft:{e:'🧰',n:'Szerszámláda',c:'craft',u:15}
 };
+const HOME={net:0,basket:7,kettle:64,pot:71,rail:32,market:39,craft:4};
 const SLOTS=[{k:'m',n:'Reggeli láda',a:5,b:10},{k:'d',n:'Déli láda',a:11,b:15},{k:'e',n:'Esti láda',a:17,b:23}];
 const PER=[{k:'m',n:'Reggeli',a:0,b:11},{k:'d',n:'Déli',a:11,b:17},{k:'e',n:'Esti',a:17,b:24}];
 const LOCS=[
@@ -233,9 +234,9 @@ const slotCost=()=>Math.round(100*1.6**(S.store.length-4));
 
 function fresh(){
   const b=Array(N).fill(null);
-  b[25]={t:'g',g:'net'};b[30]={t:'g',g:'basket'};b[41]={t:'g',g:'kettle'};b[46]={t:'g',g:'pot'};
-  b[17]={t:'i',c:'sea',l:1};b[18]={t:'i',c:'sea',l:1};b[38]={t:'i',c:'cook',l:1};b[MID]={t:'x'};
-  S={v:2,board:b,energy:maxE(1),ts:Date.now(),coins:30,stars:0,level:1,xp:0,orders:[null,null,null],gl:{},chest:{d:'',got:[]},snd:true,st:{o:0,m:0},store:[null,null,null,null],port:{loc:0,done:[]},q:null};
+  for(const k of['net','basket','kettle','pot'])b[HOME[k]]={t:'g',g:k};
+  b[1]={t:'i',c:'sea',l:1};b[8]={t:'i',c:'sea',l:1};b[6]={t:'i',c:'cook',l:1};b[MID]={t:'x'};
+  S={v:2,board:b,energy:maxE(1),ts:Date.now(),coins:30,stars:0,level:1,xp:0,orders:[null,null,null],gl:{},chest:{d:'',got:[]},snd:true,st:{o:0,m:0},store:[null,null,null,null],port:{loc:0,done:[]},q:null,edge:1};
   norm();
 }
 function norm(){
@@ -246,6 +247,7 @@ function norm(){
   S.board=S.board.map(x=>x&&x.t==='i'&&(!CH[x.c]||x.l>CH[x.c].it.length)?null:x);
   S.orders=[0,1,2].map(k=>{const o=(S.orders||[])[k];return o&&o.req.every(r=>CH[r.c]&&r.l<=CH[r.c].it.length)?o:newOrder();});
   if(!S.q||S.q.p!==qKey())makeQuests();
+  if(!S.edge){for(const k in HOME){const i=S.board.findIndex(x=>x&&x.t==='g'&&x.g===k),h=HOME[k];if(i>=0&&i!==h)[S.board[i],S.board[h]]=[S.board[h],S.board[i]];}S.edge=1;}
 }
 function load(){
   try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.board)&&d.board.length===N)S=d;}catch(e){}
@@ -288,7 +290,7 @@ function ensureGens(){
   const added=[];
   for(const k in GEN){const g=GEN[k];if(g.u>S.level&&!g.pre)continue;
     if(S.board.some(x=>x&&x.t==='g'&&x.g===k))continue;
-    if(place(MID,{t:'g',g:k})>=0)added.push(g);}
+    if(place(HOME[k],{t:'g',g:k})>=0)added.push(g);}
   if(added.length)save();
   return added;
 }
