@@ -1,0 +1,17 @@
+{
+  "name": "Rakpart",
+  "short_name": "Rakpart",
+  "description": "Kikötői merge-játék: egyesíts, szolgáld ki a vendégeket, és gazdálkodj az energiáddal.",
+  "lang": "hu",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#09283a",
+  "theme_color": "#09283a",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

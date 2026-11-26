@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rakpart">
+<meta name="theme-color" content="#09283a">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Rakpart</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--sand:#f4e7cb;--plank:#d8bd86;--coral:#ff6a3d;--coral2:#d9481f;--ink:#1f2b30;--mute:#5d6a6e;--foam:#e8f5f6;--gold:#ffd166;--cs:56px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;overscroll-behavior:none}
+body{background:linear-gradient(180deg,#09283a 0%,#0e4152 55%,#135d6c 100%) fixed;color:var(--foam);font:16px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip;min-height:100dvh;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.app{max-width:760px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"h" "hud" "chest" "orders" "board" "info" "foot";gap:10px}
+header{grid-area:h;display:flex;align-items:center;gap:10px}
+header svg{flex:none}
+h1{font-size:28px;line-height:1.05;margin:0;font-weight:600;flex:1}
+.snd{width:44px;height:44px;border-radius:12px;border:0;background:#ffffff1a;color:#fff;font-size:20px;cursor:pointer}
+.hud{grid-area:hud;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,.8fr);gap:8px}
+.pill{background:var(--sand);color:var(--ink);border-radius:14px;padding:6px 10px;min-height:52px;display:flex;flex-direction:column;justify-content:center;border:0;font:inherit;text-align:left;box-shadow:0 3px 0 #0006}
+.pill b{font-size:17px;font-weight:600;white-space:nowrap}
+.pill small{font-size:13px;color:var(--mute);white-space:nowrap}
+button.pill{cursor:pointer}
+.xp{height:7px;border-radius:4px;background:#0002;margin-top:4px;overflow:hidden}
+.xp i{display:block;height:100%;background:var(--coral);border-radius:4px;transition:width .5s}
+.chest{grid-area:chest}
+.chest button{width:100%;min-height:52px;border:0;border-radius:14px;background:linear-gradient(90deg,#ffd166,#ffb347);color:#4a2c00;font:600 17px Fredoka,system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 0 #a86a00;animation:glow 1.6s ease-in-out infinite}
+.chest p{margin:0;font-size:14px;color:#cfe6ea;text-align:center}
+@keyframes glow{50%{transform:scale(1.02);box-shadow:0 3px 0 #a86a00,0 0 22px #ffd16699}}
+.orders{grid-area:orders;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ord{background:var(--sand);color:var(--ink);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 3px 0 #0006;position:relative;min-height:156px}
+.ord.vip{background:linear-gradient(180deg,#fff4cc,#ffe08a);box-shadow:0 0 0 2px #e0a800 inset,0 3px 0 #0006}
+.ord.wait{background:#ffffff14;color:var(--foam);box-shadow:none;align-items:center;justify-content:center;text-align:center;font-size:14px}
+.tag{position:absolute;left:8px;top:-8px;background:#e0a800;color:#fff;font-size:12px;font-weight:700;padding:1px 7px;border-radius:8px}
+.who{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;padding-right:22px}
+.who span:first-child{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:600}
+.who span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skip{position:absolute;top:4px;right:4px;width:28px;height:28px;border:0;border-radius:50%;background:#0000000f;color:var(--mute);font:600 16px Fredoka,system-ui,sans-serif;cursor:pointer}
+.req{display:flex;gap:4px;justify-content:center;flex:1;align-items:center}
+.rq{position:relative;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:29px;background:var(--c)}
+.rq.have::after{content:"✓";position:absolute;right:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;background:var(--coral);color:#fff;font-size:12px;display:grid;place-items:center;font-weight:700}
+.rew{font-size:13px;text-align:center;color:var(--mute);white-space:nowrap}
+.go{border:0;border-radius:11px;min-height:42px;font:600 15px Fredoka,system-ui,sans-serif;background:#00000014;color:#0007;cursor:default}
+.go.ready{background:var(--coral);color:#fff;cursor:pointer;box-shadow:0 3px 0 var(--coral2);animation:glow 1.2s ease-in-out infinite}
+.main{grid-area:board;display:flex;justify-content:center}
+.boardwrap{width:min(100%,calc((100dvh - 390px)*8/9));min-width:min(100%,320px);background:repeating-linear-gradient(180deg,var(--plank) 0 47px,#c2a36b 47px 48px);border-radius:20px;padding:6px;box-shadow:0 6px 0 #6e5430,0 14px 30px #0008;border:2px solid #b58f55}
+.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;touch-action:none}
+.cell{aspect-ratio:1;border-radius:11px;background:#fff5;position:relative;cursor:pointer;box-shadow:inset 0 2px 3px #0001}
+.cell.sel{outline:3px solid var(--coral);outline-offset:-1px}
+.cell.over{background:#fffb}
+.cell.lift .t{opacity:.3}
+.t{position:absolute;inset:2px;border-radius:9px;background:var(--c,#fff);display:grid;place-items:center;box-shadow:0 2px 0 #0002,inset 0 1px 0 #fff9}
+.e{font-size:calc(var(--cs)*.58);line-height:1;filter:drop-shadow(0 1px 0 #0002)}
+.lv{position:absolute;right:3px;bottom:2px;font-size:clamp(10px,calc(var(--cs)*.2),14px);font-weight:600;color:#0008}
+.ok{position:absolute;left:3px;top:3px;width:clamp(10px,calc(var(--cs)*.2),15px);aspect-ratio:1;border-radius:50%;background:var(--coral);box-shadow:0 0 0 2px #fff}
+.gen{background:radial-gradient(circle at 50% 35%,#fffaf0,#efd9a8);box-shadow:0 0 0 2px #a07a3f inset,0 2px 0 #0003}
+.gen .en{position:absolute;right:3px;top:1px;font-size:clamp(10px,calc(var(--cs)*.2),14px)}
+.gen.lock{filter:grayscale(1);opacity:.6}
+.gen .lk{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:clamp(9px,calc(var(--cs)*.18),13px);font-weight:600;color:#000a}
+.bolt{background:radial-gradient(circle,#fff6c4,#ffcf4a)}
+.gift{background:radial-gradient(circle,#ffe6f0,#ff9ec0);animation:wig 2.4s ease-in-out infinite}
+@keyframes wig{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-7deg)}90%{transform:rotate(7deg)}95%{transform:rotate(-4deg)}}
+.ghost{position:fixed;inset:auto;left:0;top:0;pointer-events:none;z-index:50;border-radius:10px;box-shadow:0 10px 24px #0007;animation:none}
+.pop{animation:pop .34s ease-out}
+@keyframes pop{0%{transform:scale(.5)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+.info{grid-area:info;background:var(--sand);color:var(--ink);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:12px;min-height:80px;box-shadow:0 3px 0 #0006;flex-wrap:wrap}
+.info .big{font-size:42px;line-height:1;flex:none}
+.info .txt{flex:1 1 180px;font-size:14px;line-height:1.35}
+.info .txt b{font-size:16px;font-weight:600;display:block}
+.btn{border:0;border-radius:12px;min-height:44px;padding:0 14px;font:600 15px Fredoka,system-ui,sans-serif;background:var(--coral);color:#fff;cursor:pointer;box-shadow:0 3px 0 var(--coral2);white-space:nowrap;flex:none}
+.btn small{display:block;font-size:12px;font-weight:500;opacity:.9}
+.btn.sec{background:#0000001a;color:var(--ink);box-shadow:none}
+.btn:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+footer{grid-area:foot;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:#cfe6ea;flex-wrap:wrap}
+footer button{background:none;border:1px solid #fff5;color:var(--foam);border-radius:10px;min-height:36px;padding:0 12px;font:500 13px Fredoka,system-ui,sans-serif;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#06212b;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;transition:.25s;pointer-events:none;z-index:90;max-width:90vw;text-align:center;box-shadow:0 6px 20px #0008}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.modal{position:fixed;inset:0;background:#041a22b8;display:none;place-items:center;z-index:70;padding:16px}
+.modal.on{display:grid}
+.dlg{background:var(--sand);color:var(--ink);border-radius:22px;padding:22px;width:min(400px,100%);text-align:center;box-shadow:0 20px 50px #000a;animation:pop .3s ease-out}
+.dlg h2{margin:0 0 6px;font-size:26px;font-weight:600;line-height:1.1}
+.dlg h3{margin:16px 0 8px;font-size:17px;font-weight:600}
+.dlg .num{font-size:44px;font-weight:700;line-height:1.1;margin:6px 0}
+.dlg .huge{font-size:72px;line-height:1}
+.dlg p{margin:6px 0;font-size:15px;color:#3d4a4f}
+.dlg ul{text-align:left;font-size:15px;color:#3d4a4f;padding-left:20px;margin:8px 0}
+.dlg .row{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.ex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ex .btn{min-height:54px}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:80;overflow:hidden}
+.pt{position:absolute;width:9px;height:9px;border-radius:50%;margin:-4px;animation:pt .6s ease-out forwards}
+@keyframes pt{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.fl{position:absolute;transform:translate(-50%,0);font:700 19px Fredoka,system-ui,sans-serif;color:#fff;text-shadow:0 2px 0 #0008,0 0 10px #0007;white-space:nowrap;animation:fl 1.1s ease-out forwards}
+@keyframes fl{to{transform:translate(-50%,-60px);opacity:0}}
+.cf{position:absolute;top:-14px;width:10px;height:14px;border-radius:2px;animation:cf 1.9s cubic-bezier(.3,.6,.5,1) forwards}
+@keyframes cf{to{transform:translate(var(--x),105vh) rotate(var(--r))}}
+.bump{animation:bump .35s}
+@keyframes bump{50%{transform:scale(1.12)}}
+@media(max-width:420px){h1{font-size:23px}.pill b{font-size:15px}.rq{width:36px;height:36px;font-size:22px}.ord{padding:6px}}
+@media(min-width:900px) and (orientation:landscape){
+  .app{max-width:1320px;grid-template-columns:minmax(340px,420px) minmax(0,1fr);grid-template-areas:"h board" "hud board" "chest board" "orders board" "info board" "foot board";grid-template-rows:auto auto auto auto auto 1fr;column-gap:22px;align-items:start}
+  .boardwrap{width:min(100%,calc((100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*8/9))}
+}
+@media(prefers-reduced-motion:reduce){.pop,.gift,.chest button,.go.ready,.dlg,.bump{animation:none}.xp i,.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <svg width="34" height="40" viewBox="0 0 34 40" aria-hidden="true"><path d="M11 38 13 12h8l2 26z" fill="#f4e7cb"/><path d="M12 22h10v4H12zm-.6 8h11.2v4H11.4z" fill="#ff6a3d"/><rect x="12" y="6" width="10" height="6" rx="1" fill="#ffd66b"/><path d="M10 6 17 1l7 5z" fill="#ff6a3d"/><path d="M2 38c4-3 8-3 15-3s11 0 15 3z" fill="#6e5430"/></svg>
+    <h1>Rakpart</h1>
+    <button class="snd" id="snd" aria-label="Hang be/ki">🔊</button>
+  </header>
+  <div class="hud">
+    <div class="pill" id="lvlPill"><b id="lvl">1. szint</b><div class="xp"><i id="xpb"></i></div><small id="xpt">0/40</small></div>
+    <button class="pill" id="enBtn" aria-label="Energia és érmeváltó"><b id="en">⚡ 120/120</b><small id="ent">tele</small></button>
+    <div class="pill" id="coinPill"><b id="coins">🪙 0</b><small>érme</small></div>
+  </div>
+  <div class="chest" id="chest"></div>
+  <div class="orders" id="orders"></div>
+  <div class="main"><div class="boardwrap"><div class="board" id="board"></div></div></div>
+  <div class="info" id="info"></div>
+  <footer><span id="stat">A játékállás ezen az eszközön mentődik.</span><button id="reset">Új játék</button></footer>
+</div>
+<div id="fx"></div>
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal"><div class="dlg" id="dlg"></div></div>
+<script>
+{
+const W=8,H=9,N=W*H,FULL=6*3600e3,RATE=8,KEY='rakpart-v1';
+const CH={
+  sea:{n:'Tenger',bg:'#cdeef3',it:[['🐚','Kagyló'],['🦐','Garnéla'],['🐟','Hal'],['🐠','Trópusi hal'],['🦀','Rák'],['🦞','Homár'],['🍣','Szusitál']]},
+  cook:{n:'Konyha',bg:'#ffe1c7',it:[['🥚','Tojás'],['🍳','Tükörtojás'],['🥞','Palacsinta'],['🧇','Gofri'],['🧁','Muffin'],['🍰','Tortaszelet'],['🎂','Emeletes torta']]},
+  drink:{n:'Pult',bg:'#e6dcff',it:[['💧','Víz'],['🍵','Tea'],['☕','Kávé'],['🧋','Tejes tea'],['🍹','Koktél'],['🍾','Pezsgő']]},
+  flower:{n:'Virágos',bg:'#ffd9e4',it:[['🌱','Csíra'],['🌿','Hajtás'],['🌷','Tulipán'],['🌹','Rózsa'],['🌻','Napraforgó'],['💐','Csokor']]}
+};
+const GEN={net:{e:'🎣',n:'Horgászháló',c:'sea',u:1},basket:{e:'🧺',n:'Piaci kosár',c:'cook',u:1},kettle:{e:'🫖',n:'Teáskanna',c:'drink',u:2},pot:{e:'🪴',n:'Virágcserép',c:'flower',u:4}};
+const SLOTS=[{k:'m',n:'Reggeli láda',a:5,b:10},{k:'d',n:'Déli láda',a:11,b:15},{k:'e',n:'Esti láda',a:17,b:23}];
+const NAMES=['Ili néni','Béla bácsi','Hajós Feri','Kati','Révész Pali','Marika','Gyuri kapitány','Zsófi','Laci','Erzsi néni','Tomi','Vera','Bözsi','Kázmér','Csaba','Dóri'];
+const AV=['#2f8f9d','#d9481f','#7a5cc7','#c2407a','#3a7d44','#b07a1f'];
+const FXC=['#ff6a3d','#ffd166','#5fb3c9','#f4e7cb','#c2407a'];
+const $=id=>document.getElementById(id);
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const maxE=l=>Math.min(400,160+12*(l-1));
+const need=l=>Math.round(40*l**1.3);
+const xpOf=l=>Math.round(2**(l-1)/2)+1;
+const upCost=g=>Math.round(60*2.2**(g-1));
+const odds=g=>({p2:.10+.06*(g-1),p3:.03*(g-1)});
+const today=()=>new Date().toLocaleDateString('sv');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const board=$('board'),fx=$('fx');
+let S,sel=null,last=null,pop=-1,toastT=0,modalKind='',combo=0,comboT=0,isNew=false;
+
+function fresh(){
+  const b=Array(N).fill(null);
+  b[25]={t:'g',g:'net'};b[30]={t:'g',g:'basket'};b[41]={t:'g',g:'kettle'};b[46]={t:'g',g:'pot'};
+  b[17]={t:'i',c:'sea',l:1};b[18]={t:'i',c:'sea',l:1};b[38]={t:'i',c:'cook',l:1};b[36]={t:'x'};
+  S={v:1,board:b,energy:maxE(1),ts:Date.now(),coins:30,level:1,xp:0,orders:[null,null,null],gl:{net:1,basket:1,kettle:1,pot:1},chest:{d:'',got:[]},snd:true,st:{o:0,m:0}};
+  S.orders=S.orders.map(newOrder);
+}
+function load(){
+  try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.board)&&d.board.length===N)S=d;}catch(e){}
+  if(!S){fresh();isNew=true;}
+  S.gl=Object.assign({net:1,basket:1,kettle:1,pot:1},S.gl||{});
+  S.chest=S.chest||{d:'',got:[]};S.st=S.st||{o:0,m:0};if(S.snd===undefined)S.snd=true;
+  S.orders=[0,1,2].map(k=>(S.orders||[])[k]||newOrder());
+  tick();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+const iv=()=>FULL/maxE(S.level);
+function tick(){
+  const now=Date.now(),M=maxE(S.level);
+  if(S.energy>=M){S.ts=now;return false;}
+  const I=iv(),g=Math.floor((now-S.ts)/I);
+  if(g<=0)return false;
+  S.energy=Math.min(M,S.energy+g);S.ts=S.energy>=M?now:S.ts+g*I;return true;
+}
+const chains=()=>Object.values(GEN).filter(g=>g.u<=S.level).map(g=>g.c);
+function newOrder(){
+  const cs=chains(),k=S.level>=3&&Math.random()<.45?2:1,req=[],vip=S.level>=2&&Math.random()<.12;
+  for(let i=0;i<k;i++){
+    const c=pick(cs),top=Math.min(CH[c].it.length,2+Math.floor(S.level/1.5));
+    req.push({c,l:ri(Math.max(2,top-2),top)});
+  }
+  let coins=req.reduce((s,r)=>s+3*2**(r.l-1),0)+(k-1)*5,xp=req.reduce((s,r)=>s+xpOf(r.l),0);
+  if(vip){coins*=2;xp=Math.round(xp*1.5);}
+  return{who:pick(NAMES),av:ri(0,AV.length-1),req,coins,xp,vip};
+}
+function canFill(o){
+  const used=new Set();
+  for(const r of o.req){
+    const i=S.board.findIndex((x,j)=>x&&x.t==='i'&&x.c===r.c&&x.l===r.l&&!used.has(j));
+    if(i<0)return null;used.add(i);
+  }
+  return[...used];
+}
+function nearestEmpty(i){
+  const x0=i%W,y0=Math.floor(i/W);let best=-1,bd=1e9;
+  S.board.forEach((c,j)=>{if(c)return;const dx=Math.abs(j%W-x0),dy=Math.abs(Math.floor(j/W)-y0),d=Math.max(dx,dy)*10+dx+dy;if(d<bd){bd=d;best=j;}});
+  return best;
+}
+function place(near,obj){const t=nearestEmpty(near);if(t>=0){S.board[t]=obj;pop=t;}return t;}
+
+/* hang */
+let AC=null;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+function tone(f,d,type,v,t0){
+  if(!S.snd)return;const a=ac();if(!a)return;
+  const t=a.currentTime+(t0||0),o=a.createOscillator(),g=a.createGain();
+  o.type=type||'sine';o.frequency.setValueAtTime(f,t);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.1,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.03);
+}
+const SFX={
+  spawn:l=>tone(460+l*90,.09,'triangle',.07),
+  merge:l=>{const f=280*1.19**l;tone(f,.13,'triangle',.12);tone(f*1.5,.18,'sine',.09,.07);},
+  combo:n=>tone(700+n*60,.12,'square',.035,.1),
+  deliver:()=>[660,830,990,1320].forEach((f,i)=>tone(f,.2,'sine',.1,i*.07)),
+  level:()=>[523,659,784,1046,1318].forEach((f,i)=>tone(f,.28,'triangle',.12,i*.09)),
+  gift:()=>{tone(880,.1,'sine',.1);tone(1320,.16,'sine',.08,.06);},
+  no:()=>tone(150,.15,'square',.04)
+};
+function sfx(k,a){try{SFX[k](a);}catch(e){}}
+
+/* effektek */
+function center(i){const c=board.children[i];if(!c)return null;const r=c.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2,w:r.width};}
+function burst(i,col,n){if(reduce)return;const p=center(i);if(!p)return;n=n||10;
+  for(let k=0;k<n;k++){const s=document.createElement('i'),a=Math.PI*2*k/n+Math.random()*.5,d=p.w*(.55+Math.random()*.6);
+    s.className='pt';s.style.cssText=`left:${p.x}px;top:${p.y}px;background:${col||pick(FXC)};--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px`;fx.appendChild(s);setTimeout(()=>s.remove(),650);}}
+function floatXY(x,y,t){const s=document.createElement('b');s.className='fl';s.textContent=t;s.style.left=x+'px';s.style.top=y+'px';fx.appendChild(s);setTimeout(()=>s.remove(),1150);}
+function floatAt(i,t){const p=center(i);if(p)floatXY(p.x,p.y-p.w*.35,t);}
+function floatEl(el,t){const r=el.getBoundingClientRect();floatXY(r.left+r.width/2,r.top+r.height*.3,t);}
+function bump(el){if(reduce)return;el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');}
+function confetti(n){if(reduce)return;for(let k=0;k<(n||44);k++){const s=document.createElement('i');s.className='cf';
+  s.style.cssText=`left:${Math.random()*100}vw;background:${pick(FXC)};animation-delay:${Math.random()*.4}s;--r:${ri(-540,540)}deg;--x:${ri(-80,80)}px`;fx.appendChild(s);setTimeout(()=>s.remove(),2500);}}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2300);}
+
+/* játékmenet */
+function spawn(i){
+  const x=S.board[i],g=GEN[x.g];
+  if(g.u>S.level){sfx('no');toast(`${g.n}: a(z) ${g.u}. szinten nyílik meg`);render();return;}
+  tick();
+  if(S.energy<1){sfx('no');openEnergy();render();return;}
+  const t=nearestEmpty(i);
+  if(t<0){sfx('no');toast('Tele a tábla – egyesíts vagy adj el valamit.');render();return;}
+  const o=odds(S.gl[x.g]),r=Math.random(),l=r<o.p3?3:r<o.p3+o.p2?2:1;
+  S.energy--;S.board[t]={t:'i',c:g.c,l};pop=t;sfx('spawn',l);
+  if(Math.random()<.02){place(i,{t:'b'});toast('Energiacsomag!');}
+  save();render();if(l>1)floatAt(t,l===3?'Szuper!':'Bónusz!');
+}
+function openGift(i){
+  const r=Math.random();S.board[i]=null;let msg;
+  if(r<.35){const e=ri(8,15);S.energy+=e;msg='+'+e+' ⚡';bump($('enBtn'));}
+  else if(r<.65){const c=ri(15,40)+S.level*2;S.coins+=c;msg='+'+c+' 🪙';bump($('coinPill'));}
+  else{const c=pick(chains()),l=ri(2,Math.min(CH[c].it.length-1,2+Math.floor(S.level/2)));S.board[i]={t:'i',c,l};pop=i;msg=CH[c].it[l-1][1]+'!';}
+  burst(i,'#ff9ec0',14);sfx('gift');sel=null;save();render();floatAt(i,msg);
+}
+function tap(i){
+  const x=S.board[i];
+  if(!x){sel=null;render();return;}
+  sel=i;
+  if(x.t==='g'){spawn(i);return;}
+  if(x.t==='x'){openGift(i);return;}
+  if(x.t==='b'){S.energy+=5;S.board[i]=null;sel=null;sfx('gift');burst(i,'#ffd166');save();render();floatAt(i,'+5 ⚡');bump($('enBtn'));return;}
+  render();
+}
+function drop(a,b){
+  if(a===b){render();return;}
+  const A=S.board[a],B=S.board[b];let fl=null;
+  if(A&&B&&A.t==='i'&&B.t==='i'&&A.c===B.c&&A.l===B.l&&A.l<CH[A.c].it.length){
+    const nl=B.l+1,len=CH[B.c].it.length;
+    S.board[b]={t:'i',c:B.c,l:nl};S.board[a]=null;pop=b;S.st.m++;
+    const now=Date.now();combo=now-comboT<2500?combo+1:1;comboT=now;
+    sfx('merge',nl);burst(b,null,nl>=5?16:10);
+    if(combo>=3){S.coins+=combo-2;fl=`Kombó ×${combo}  +${combo-2} 🪙`;sfx('combo',combo);}
+    if(combo%5===0){place(b,{t:'x'});toast(`Kombó ×${combo} – ajándékdoboz!`);}
+    if(nl===len){toast(`Csúcstárgy: ${CH[B.c].it[nl-1][1]}!`);confetti(24);}
+    if(Math.random()<.03)place(b,{t:'b'});
+  }else{S.board[b]=A;S.board[a]=B;}
+  sel=b;last=null;save();render();if(fl)floatAt(b,fl);
+}
+function gainXp(x){
+  S.xp+=x;const ups=[];
+  while(S.xp>=need(S.level)){S.xp-=need(S.level);tick();S.level++;const g=Math.round(maxE(S.level)*.2);S.energy+=g;ups.push([S.level,g]);}
+  if(!ups.length)return;
+  const lv=ups.map(u=>u[0]),gift=ups.reduce((s,u)=>s+u[1],0),un=Object.values(GEN).filter(g=>lv.includes(g.u));
+  setTimeout(()=>{sfx('level');confetti();},250);
+  showModal('lvl',`<div class="huge">⭐</div><h2>Szintlépés!</h2><div class="num">${S.level}. szint</div><p>+${gift} ⚡ ajándék · a maximális energiád most <b>${maxE(S.level)}</b></p>${un.map(g=>`<p>Új generátor nyílt: ${g.e} <b>${g.n}</b></p>`).join('')}<p>A vendégek mostantól nagyobb fogásokat kérnek.</p><div class="row"><button class="btn" data-act="close">Tovább</button></div>`);
+}
+function deliver(k){
+  const o=S.orders[k],cells=o&&canFill(o);if(!cells)return;
+  cells.forEach(i=>{burst(i,'#ff6a3d');S.board[i]=null;if(sel===i)sel=null;});
+  S.coins+=o.coins;S.orders[k]=null;S.st.o++;last=null;
+  if(o.vip)place(36,{t:'x'});
+  sfx('deliver');
+  gainXp(o.xp);save();render();
+  floatEl($('coinPill'),'+'+o.coins+' 🪙');bump($('coinPill'));bump($('lvlPill'));
+  toast(o.vip?`${o.who} (VIP) el van ragadtatva – ajándékdoboz a táblán!`:`${o.who} elégedett: +${o.coins} 🪙, +${o.xp} ★`);
+  setTimeout(()=>{S.orders[k]=newOrder();save();render();},900);
+}
+function skip(k){
+  if(!S.orders[k])return;
+  if(S.coins<5){sfx('no');toast('A cseréhez 5 érme kell.');return;}
+  S.coins-=5;S.orders[k]=newOrder();save();render();
+}
+function sell(){
+  const x=S.board[sel];if(!x||x.t!=='i')return;
+  const v=2**(x.l-1);last={i:sel,x,v};S.board[sel]=null;S.coins+=v;sel=null;save();render();
+}
+function undo(){
+  if(!last||S.board[last.i]||S.coins<last.v){last=null;render();return;}
+  S.board[last.i]=last.x;S.coins-=last.v;sel=last.i;last=null;save();render();
+}
+function upgrade(){
+  const x=S.board[sel];if(!x||x.t!=='g')return;const g=S.gl[x.g];if(g>=5)return;
+  const c=upCost(g);if(S.coins<c){sfx('no');toast('Nincs elég érme a fejlesztéshez.');return;}
+  S.coins-=c;S.gl[x.g]=g+1;burst(sel,'#ffd166',16);sfx('level');save();render();floatAt(sel,`${g+1}. fokozat!`);
+}
+
+/* napszak-láda */
+function chestAvail(){
+  if(S.chest.d!==today())S.chest={d:today(),got:[]};
+  const h=new Date().getHours(),s=SLOTS.find(s=>h>=s.a&&h<s.b);
+  return s&&!S.chest.got.includes(s.k)?s:null;
+}
+function nextChest(){
+  const h=new Date().getHours(),got=S.chest.d===today()?S.chest.got:[],s=SLOTS.find(s=>s.a>h&&!got.includes(s.k));
+  return s?`Következő: ${s.n} ${s.a}:00-tól`:'Következő: Reggeli láda holnap 5:00-tól';
+}
+function openChest(){
+  const s=chestAvail();if(!s)return;
+  S.chest.got.push(s.k);
+  const e=Math.round(maxE(S.level)*.25),c=30+S.level*5;let gifts=0;
+  S.energy+=e;S.coins+=c;
+  for(let k=0;k<2;k++)if(place(36,{t:'x'})>=0)gifts++;
+  sfx('level');confetti();save();render();
+  showModal('chest',`<div class="huge">🎁</div><h2>${s.n}</h2><div class="num">+${e} ⚡</div><p>+${c} 🪙${gifts?` · ${gifts} ajándékdoboz a táblán`:''}</p><p>Napi három láda: reggel 5–10, délben 11–15, este 17–23 óra között.</p><div class="row"><button class="btn" data-act="close">Szuper!</button></div>`);
+}
+
+/* energia és váltó */
+const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+const hm=ms=>{const m=Math.ceil(ms/60000);return m>=60?`${Math.floor(m/60)} ó ${m%60} p`:`${m} perc`;};
+function openEnergy(){
+  showModal('en',`<h2>Energia</h2><div class="num" id="mE"></div><p id="mNext"></p><p>A maximum a szinteddel nő (most <b id="mMax"></b>), és nulláról 6 óra alatt telik fel. Ládákból és ajándékokból a maximum fölé is mehetsz.</p>
+  <h3>Érmeváltó · ${RATE} 🪙 = 1 ⚡</h3><div class="ex">${[10,25,50].map(n=>`<button class="btn" data-ex="${n}">+${n} ⚡<small>${n*RATE} 🪙</small></button>`).join('')}<button class="btn" data-ex="max">Mind<small id="mMx"></small></button></div>
+  <div class="row"><button class="btn sec" data-act="close">Bezár</button></div>`);
+  updEnergy();
+}
+function updEnergy(){
+  if(modalKind!=='en')return;
+  const M=maxE(S.level),nx=iv()-(Date.now()-S.ts),mx=Math.floor(S.coins/RATE);
+  $('mE').textContent=`⚡ ${S.energy}/${M}`;$('mMax').textContent=M;
+  $('mNext').textContent=S.energy>=M?'Tele vagy – hajrá!':`Következő +1: ${fmt(nx)} · teljesen feltölt: ${hm((M-S.energy-1)*iv()+nx)}`;
+  $('mMx').textContent=`${mx} ⚡ · ${mx*RATE} 🪙`;
+  document.querySelectorAll('[data-ex]').forEach(b=>{const n=b.dataset.ex==='max'?mx:+b.dataset.ex;b.disabled=n<1||S.coins<n*RATE;});
+}
+function exchange(v){
+  const n=v==='max'?Math.floor(S.coins/RATE):+v;if(n<1||S.coins<n*RATE)return;
+  S.coins-=n*RATE;S.energy+=n;sfx('gift');save();hud();updEnergy();floatEl($('mE'),'+'+n+' ⚡');
+}
+function showModal(kind,html){modalKind=kind;$('dlg').innerHTML=html;$('modal').classList.add('on');}
+function closeModal(){modalKind='';$('modal').classList.remove('on');}
+
+/* megjelenítés */
+function hud(){
+  const M=maxE(S.level);
+  $('lvl').textContent=S.level+'. szint';
+  $('xpb').style.width=Math.min(100,S.xp/need(S.level)*100)+'%';
+  $('xpt').textContent=`${S.xp}/${need(S.level)} ★`;
+  $('en').textContent=`⚡ ${S.energy}/${M}`;
+  $('ent').textContent=S.energy>=M?'tele · váltó':'+1 · '+fmt(iv()-(Date.now()-S.ts));
+  $('coins').textContent='🪙 '+S.coins;
+  $('snd').textContent=S.snd?'🔊':'🔇';
+  const s=chestAvail(),h=s?`<button data-chest="1">🎁 ${s.n} vár – nyisd ki!</button>`:`<p>${nextChest()}</p>`;
+  if($('chest').dataset.h!==h){$('chest').innerHTML=h;$('chest').dataset.h=h;}
+}
+function tile(x,i){
+  if(!x)return'';
+  const p=pop===i?' pop':'';
+  if(x.t==='i'){
+    const it=CH[x.c].it[x.l-1],want=S.orders.some(o=>o&&o.req.some(r=>r.c===x.c&&r.l===x.l));
+    return`<div class="t${p}" style="--c:${CH[x.c].bg}"><span class="e">${it[0]}</span><b class="lv">${x.l}</b>${want?'<i class="ok"></i>':''}</div>`;
+  }
+  if(x.t==='g'){const g=GEN[x.g],lk=g.u>S.level;
+    return`<div class="t gen${lk?' lock':''}"><span class="e">${g.e}</span>${lk?`<b class="lk">${g.u}. szint</b>`:`<b class="en">⚡</b><b class="lv">${S.gl[x.g]}★</b>`}</div>`;}
+  if(x.t==='x')return`<div class="t gift${p}"><span class="e">🎁</span></div>`;
+  return`<div class="t bolt${p}"><span class="e">⚡</span><b class="lv">+5</b></div>`;
+}
+function render(){
+  hud();
+  board.innerHTML=S.board.map((x,i)=>`<div class="cell${sel===i?' sel':''}" data-i="${i}">${tile(x,i)}</div>`).join('');
+  pop=-1;
+  $('orders').innerHTML=S.orders.map((o,k)=>{
+    if(!o)return'<div class="ord wait">Új vendég érkezik…</div>';
+    const ok=!!canFill(o);
+    return`<div class="ord${o.vip?' vip':''}">${o.vip?'<span class="tag">VIP</span>':''}<div class="who"><span style="background:${AV[o.av]}">${o.who[0]}</span><span>${o.who}</span></div><button class="skip" data-skip="${k}" aria-label="Másik rendelés, 5 érme">×</button>
+    <div class="req">${o.req.map(r=>{const has=S.board.some(x=>x&&x.t==='i'&&x.c===r.c&&x.l===r.l),it=CH[r.c].it[r.l-1];return`<div class="rq${has?' have':''}" style="--c:${CH[r.c].bg}" title="${it[1]}">${it[0]}</div>`;}).join('')}</div>
+    <div class="rew">🪙 ${o.coins} · ★ ${o.xp}</div><button class="go${ok?' ready':''}" data-go="${k}">${ok?'Átadás':'Gyűjtsd össze'}</button></div>`;
+  }).join('');
+  const x=sel!=null?S.board[sel]:null;let h;
+  if(!x){
+    h=`<div class="big">⚓</div><div class="txt"><b>Hogyan megy?</b>Koppints egy generátorra (1 ⚡), húzd egymásra a két egyforma tárgyat, és add át a rendeléseket. Gyors egyesítésekért kombó-bónusz jár.</div>`+(last?`<button class="btn sec" data-act="undo">Visszavon</button>`:'');
+  }else if(x.t==='i'){
+    const c=CH[x.c],it=c.it[x.l-1],nx=c.it[x.l];
+    h=`<div class="big">${it[0]}</div><div class="txt"><b>${it[1]}</b>${c.n} · ${x.l}/${c.it.length}. fokozat<br>${nx?`Két ilyenből: ${nx[0]} ${nx[1]}`:'Ez a lánc csúcsa.'}</div><button class="btn sec" data-act="sell">Eladás · ${2**(x.l-1)} 🪙</button>`;
+  }else if(x.t==='g'){
+    const g=GEN[x.g],f=CH[g.c].it[0],gl=S.gl[x.g],o=odds(gl);
+    h=`<div class="big">${g.e}</div><div class="txt"><b>${g.n} · ${gl}/5 ★</b>${g.u>S.level?`Zárva – a(z) ${g.u}. szinten nyílik.`:`Koppintás: 1 ⚡ → ${f[0]} ${f[1]}<br>Esély: 2. fokozat ${Math.round(o.p2*100)}% · 3. fokozat ${Math.round(o.p3*100)}%`}</div>`+
+      (g.u<=S.level&&gl<5?`<button class="btn" data-act="up" ${S.coins<upCost(gl)?'disabled':''}>Fejlesztés<small>${upCost(gl)} 🪙</small></button>`:'');
+  }else if(x.t==='x')h=`<div class="big">🎁</div><div class="txt"><b>Ajándékdoboz</b>Koppints rá: energia, érme vagy egy jobb tárgy.</div>`;
+  else h=`<div class="big">⚡</div><div class="txt"><b>Energiacsomag</b>Koppints rá: +5 energia.</div>`;
+  $('info').innerHTML=h;
+  $('stat').textContent=`Kiszolgált vendégek: ${S.st.o} · egyesítések: ${S.st.m}`;
+}
+
+/* húzás */
+let drag=null,over=null;
+board.addEventListener('pointerdown',e=>{
+  ac();const c=e.target.closest('.cell');if(!c||e.button>0)return;
+  drag={i:+c.dataset.i,x:e.clientX,y:e.clientY,on:false,el:c,g:null,w:0};
+  try{board.setPointerCapture(e.pointerId);}catch(_){}
+});
+board.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  if(!drag.on){
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
+    if(!S.board[drag.i]||!drag.el.firstElementChild){drag=null;return;}
+    drag.on=true;const r=drag.el.getBoundingClientRect(),g=drag.el.firstElementChild.cloneNode(true);
+    g.classList.add('ghost');g.classList.remove('pop','gift');g.style.width=r.width+'px';g.style.height=r.height+'px';drag.w=r.width;
+    document.body.appendChild(g);drag.g=g;drag.el.classList.add('lift');
+  }
+  drag.g.style.transform=`translate(${e.clientX-drag.w/2}px,${e.clientY-drag.w/2}px) scale(1.12)`;
+  const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell');
+  if(over&&over!==t){over.classList.remove('over');over=null;}
+  if(t&&t!==drag.el&&board.contains(t)){t.classList.add('over');over=t;}
+});
+const end=(e,cancel)=>{
+  if(!drag)return;const d=drag;drag=null;if(over){over.classList.remove('over');over=null;}
+  if(d.on){d.g.remove();d.el.classList.remove('lift');if(cancel){render();return;}
+    const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell');
+    if(t&&board.contains(t))drop(d.i,+t.dataset.i);else render();
+  }else if(!cancel)tap(d.i);
+};
+board.addEventListener('pointerup',e=>end(e,false));
+board.addEventListener('pointercancel',e=>end(e,true));
+
+/* gombok */
+document.addEventListener('pointerdown',()=>ac(),{passive:true});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+$('orders').addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]'),s=e.target.closest('[data-skip]');
+  if(g){const o=S.orders[+g.dataset.go];if(o&&!canFill(o)){sfx('no');toast('Még nincs meg minden a táblán.');}else deliver(+g.dataset.go);}
+  if(s)skip(+s.dataset.skip);
+});
+$('info').addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;const t=a.dataset.act;if(t==='sell')sell();if(t==='undo')undo();if(t==='up')upgrade();});
+$('chest').addEventListener('click',e=>{if(e.target.closest('[data-chest]'))openChest();});
+$('enBtn').addEventListener('click',openEnergy);
+$('snd').addEventListener('click',()=>{S.snd=!S.snd;save();hud();if(S.snd)sfx('gift');});
+$('reset').addEventListener('click',()=>showModal('reset','<h2>Új játék?</h2><p>A szint, az érmék és a tábla is elvész.</p><div class="row"><button class="btn sec" data-act="close">Mégse</button><button class="btn" data-act="wipe">Új játék</button></div>'));
+$('modal').addEventListener('click',e=>{
+  if(e.target.id==='modal'){closeModal();return;}
+  const x=e.target.closest('[data-ex]');if(x){exchange(x.dataset.ex);return;}
+  const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
+  if(act==='close')closeModal();
+  if(act==='wipe'){fresh();sel=null;last=null;save();closeModal();render();toast('Friss kezdés a rakparton.');}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+new ResizeObserver(()=>{document.documentElement.style.setProperty('--cs',(board.clientWidth-(W-1)*4)/W+'px');}).observe(board);
+setInterval(()=>{if(tick())save();hud();updEnergy();},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();save();render();}});
+load();save();render();
+if(isNew)showModal('hi',`<div class="huge">⚓</div><h2>Üdv a Rakparton!</h2><ul><li>Koppints a generátorokra – egy tárgy 1 ⚡.</li><li>Két egyformát húzz egymásra, így jobb tárgy lesz belőle.</li><li>Teljesítsd a vendégek rendeléseit érméért és ★-ért.</li><li>Az energia 6 óra alatt telik fel, és a szinteddel nő a maximum.</li><li>Reggel, délben és este jár egy ajándékláda.</li></ul><div class="row"><button class="btn" data-act="close">Kezdjük!</button></div>`);
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
