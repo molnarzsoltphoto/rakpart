@@ -21,4 +21,9 @@ Kikötői merge-játék iPadre (és bármilyen böngészőre). Koppints a gener�
 - **Raktár:** húzd a tárgyat a raktársávba, koppintással visszakerül. 4 helyről indul, érméért 12-ig bővíthető.
 - **Láncok:** 9 fokozatúak; új generátor a 6. (🚉 Vasút), 10. (🛒 Piac) és 15. szinten (🧰 Hajóépítés).
 
+- **Album (📖):** minden új tárgy első létrehozásáért érme és ★ jár; teljes láncért +40 ⚡, +150 🪙, 2 ajándékdoboz.
+- **Ködös tábla:** a tábla alsó része köd alatt van. Egy szomszédos ködös mezőre húzz egy ugyanolyan tárgyat: jobb tárgyként szabadul fel, +2 ★. Ha elakadsz, ★-ért fel is tárhatod.
+- **Advent (dec. 1–26):** 🛷 Mikulásszán generátor téli lánccal, kék „Advent” vendégek ❄️ pontért, 5 mérföldkő (az utolsó: karácsonyi díszkivilágítás a kikötőbe), 24 ablakos naptár. Tesztelni a címhez fűzött `#advent-teszt` résszel lehet.
+- **Statisztika (📊):** napi játékidő, körök, energia, ★; az „Adatok másolása” gombbal kimásolható a tempó hangolásához.
+
 A játékállás az eszközön, a böngésző tárhelyén mentődik. A főképernyőre tett app és a Safari külön mentést használ.
