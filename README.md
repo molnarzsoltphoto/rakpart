@@ -16,5 +16,9 @@ Kikötői merge-játék iPadre (és bármilyen böngészőre). Koppints a gener�
 - **Generátor-fejlesztés:** érméért; a magasabb fokozatú generátor gyakrabban ad jobb tárgyat.
 - **Kombó:** 2,5 másodpercen belüli egyesítésekért bónuszérme jár, minden 5. kombónál ajándékdoboz.
 - **VIP vendég:** dupla érme és ajándékdoboz.
+- **Kikötő felújítás:** a ★-ot (rendelésekből, feladatokból) és érmét helyszínek felújítására költheted: A móló → Halászbüfé → Jelzőtorony → Vasúti megálló → Halpiac → Vitorláskikötő, utána végtelen fesztiválok. Minden kész helyszín nagy jutalommal jár.
+- **Napi feladatok:** napszakonként (0–11, 11–17, 17–24) 3 feladat; mind a 3 után +25 ⚡ és 2 ajándékdoboz.
+- **Raktár:** húzd a tárgyat a raktársávba, koppintással visszakerül. 4 helyről indul, érméért 12-ig bővíthető.
+- **Láncok:** 9 fokozatúak; új generátor a 6. (🚉 Vasút), 10. (🛒 Piac) és 15. szinten (🧰 Hajóépítés).
 
 A játékállás az eszközön, a böngésző tárhelyén mentődik. A főképernyőre tett app és a Safari külön mentést használ.
