@@ -6,9 +6,14 @@ const KEY='kilencnyilas-v1',MAIN=['#0b4a52','#ffd21f'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const f1=x=>x.toFixed(1).replace('.',','),gbp=n=>(n<0?'−':'')+String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0')+'\u00a0£';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
-const blank=()=>({v:1,set:{diff:'k',snd:true,call:true,fast:false},cal:null,car:null,live:null,st:null,mm:[],map:[],q:{avg:60,legs:3}});
+const blank=()=>({v:1,set:{diff:'k',snd:true,call:true,fast:false},cal:null,car:null,live:null,st:null,mm:[],map:[],me:null,q:{opp:40,legs:3}});
 let S=blank();
 try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.v===1)S=Object.assign(blank(),j);}catch(e){}
+if(S.car){
+  if(!S.me){const m=S.car.P[0];S.me={nm:m.nm,nick:m.nick||'',nat:m.nat};}
+  if(X.migrate(S.car)&&S.live&&S.live.mode==='career'){const o=S.car.t&&X.opp(S.car,S.car.t);if(o){const n=X.P(S.car,o.id);for(const k of['M','snap']){const M=k==='M'?S.live.M:JSON.parse(S.live.snap||'null');if(!M)continue;M.names[1]=n.nm;if(k==='snap')S.live.snap=JSON.stringify(M);}S.live.sig=E.sigmaFor(n.avg);}}
+}
+if(!S.q||S.q.opp===undefined)S.q={opp:40,legs:3};
 let warned=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){if(!warned){warned=true;alert('A böngésző nem engedi menteni az állást (privát ablak vagy megtelt tárhely).');}}};
 Snd.on=S.set.snd;Snd.call=S.set.call;
@@ -130,7 +135,7 @@ async function play(){
   while(!M.over){
     const t=M.turn;V.darts=[];V.zoom(0,0,0);hud(M);L.snap=JSON.stringify(M);save();
     const fin=M.open[t]&&E.checkout(M.rem[t]);
-    if(intro){intro=false;if(!M.st[0].darts&&!M.st[1].darts){Snd.say('Game on!');await ban('501',900);}if(!ok())return;}
+    if(intro){intro=false;if(!M.st[0].darts&&!M.st[1].darts){const nk=S.me&&S.me.nick;await ban(M.names[0]+(nk?' „'+nk+'”':'')+' – '+M.names[1],1500,'low');if(!ok())return;Snd.say('Game on!');await ban('501',900);}if(!ok())return;}
     else if(fin&&t===0&&M.rem[0]<=120)Snd.say(L.first+', you require '+M.rem[0]);
     const md=M.legs[t]===M.legsTo-1&&M.sets[t]===M.setsTo-1;
     press=!t&&fin?(md?3:M.rem[0]<=60?2:1.4):1;
@@ -154,7 +159,7 @@ async function play(){
     const k=skip?.4:sp();
     if(r.leg){
       Snd.cheer(r.match?.8:.45,r.match?4:2.2);
-      const who=t?M.names[1].split(' ')[0]:L.first;
+      const who=t?L.opp||M.names[1].split(' ')[0]:L.first;
       Snd.say(r.match?'Game shot, and the match, '+who+'!':r.set&&M.setsTo>1?'Game shot, and the '+(ORD[r.setNo]||'')+' set, '+who:'Game shot, and the '+(ORD[r.legNo]||'')+' leg, '+who,r.match);
       if(r.darts===9)await ban('Kilencnyilas!',2600,'big');
       await ban((r.match?'Meccs':r.set&&M.setsTo>1?'Szett':'Leg')+': '+M.names[t]+', '+'kiszálló '+r.checkout+', '+r.darts+' nyíl',(r.match?2600:1900)*k+300,'low');
@@ -207,8 +212,8 @@ function home(){
   const L=S.live,C=S.car;V.scene(true,MAIN);
   show('<div class="home"><h1>Kilenc&shy;nyilas</h1><p>501, dupla kiszálló. Lendítsd a nyilat, és jusson el a neved a londoni világbajnokságig.</p><div class="menu">'+
    (L?'<button class="go" data-a="res">Félbehagyott meccs folytatása</button>':'')+
-   '<button class="'+(L?'':'go')+'" data-a="car">'+(C?'Karrier: '+esc(X.me(C).nm)+', '+C.year:'Karrier indítása')+'</button><button data-a="quick">Gyors meccs</button><button data-a="prac">Gyakorlás</button><button data-a="stat">Statisztika</button><button data-a="set">Beállítások</button></div></div>',
-   {res:()=>play(),car:()=>L&&L.mode==='career'?play():C?career():newCareer(),quick:quick,prac:()=>guard(()=>needCal(practice)),stat:()=>stats(home),set:()=>settings(home)});
+   '<button class="'+(L?'':'go')+'" data-a="car">'+(C?'Karrier: '+esc(X.me(C).nm)+', '+C.year:'Karrier indítása')+'</button><button data-a="quick">Gyors meccs</button><button data-a="prac">Gyakorlás</button><button data-a="me">'+(S.me?'Játékos: '+esc(S.me.nm):'Név és becenév')+'</button><button data-a="stat">Statisztika</button><button data-a="set">Beállítások</button></div></div>',
+   {res:()=>play(),car:()=>L&&L.mode==='career'?play():C?career():newCareer(),quick:quick,me:()=>profile(home,home),prac:()=>guard(()=>needCal(practice)),stat:()=>stats(home),set:()=>settings(home)});
 }
 /* félbehagyott meccs védelme */
 function guard(f){
@@ -220,13 +225,27 @@ function guard(f){
 function forfeit(){const M=S.live.M,C=S.car;C.yr.l++;const o=M.setsTo>1?[Math.min(M.sets[0],M.setsTo-1),M.setsTo]:[Math.min(M.legs[0],M.legsTo-1),M.legsTo];X.round(C,C.t,o);S.live=null;save();}
 
 /* ---------- gyors meccs ---------- */
-function quick(){guard(()=>{
-  const q=S.q,r=()=>{show('<div class="sheet nar"><div class="top"><h1>Gyors meccs</h1></div><div class="form"><div><p style="margin-bottom:6px">Ellenfél szintje (háromnyilas átlag)</p>'+seg('avg',[[40,'40, kocsmai'],[50,'50'],[60,'60, klubjátékos'],[70,'70'],[80,'80, félprofi'],[90,'90'],[100,'100, világklasszis']],q.avg)+'</div><div><p style="margin-bottom:6px">Hány nyert legig</p>'+seg('legs',[[1,1],[2,2],[3,3],[5,5],[7,7]],q.legs)+'</div><div class="row"><button class="go" data-a="go">Meccs indítása</button><button class="txt" data-a="b">Vissza</button></div></div></div>',
-   {avg:v=>{q.avg=+v;save();r();},legs:v=>{q.legs=+v;save();r();},go:()=>needCal(quickStart),b:home});};r();});}
+function quick(){guard(()=>needMe(()=>{
+  const q=S.q,r=()=>{show('<div class="sheet nar"><div class="top"><h1>Gyors meccs</h1></div><div class="form"><label>Ellenfél (világranglista, várható átlag)<select id="op">'+X.ROSTER.map((p,i)=>'<option value="'+i+'"'+(i===q.opp?' selected':'')+'>'+(i+1)+'. '+esc(p.nm)+' ('+f1(p.avg)+')</option>').join('')+'</select></label><div class="row"><button data-a="rnd">Sorsolás</button></div><div><p style="margin-bottom:6px">Hány nyert legig</p>'+seg('legs',[[1,1],[2,2],[3,3],[5,5],[7,7]],q.legs)+'</div><div class="row"><button class="go" data-a="go">Meccs indítása</button><button class="txt" data-a="b">Vissza</button></div></div></div>',
+   {rnd:()=>{q.opp=Math.floor(Math.random()*X.ROSTER.length);save();r();},legs:v=>{q.opp=+$('#op').value;q.legs=+v;save();r();},go:()=>{q.opp=+$('#op').value;save();needCal(quickStart);},b:home});};r();}));}
 function quickStart(){
-  const n=S.car?X.me(S.car).nm:'Te',q=S.q;
-  begin({mode:'quick',first:S.car?first(n):'Player one',sig:E.sigmaFor(q.avg),title:'Gyors meccs',round:'ellenfél átlaga: '+q.avg,M:E.newMatch({names:[n,'Gépi '+q.avg],legsTo:q.legs,first:Math.random()<.5?0:1})});
+  const n=S.me.nm,q=S.q,p=X.ROSTER[q.opp];
+  begin({mode:'quick',first:first(n),opp:callName(p),sig:E.sigmaFor(clamp(p.avg+E.gauss()*3.5,58,108)),title:'Gyors meccs',round:(q.opp+1)+'. a világranglistán',M:E.newMatch({names:[n,p.nm],legsTo:q.legs,first:Math.random()<.5?0:1})});
 }
+const callName=p=>p.nat==='HUN'?first(p.nm):p.nm.split(' ')[0];
+
+/* ---------- játékosprofil ---------- */
+const NATS=()=>NAT.map(([k,v])=>'<option value="'+k+'"'+(S.me&&S.me.nat===k?' selected':'')+'>'+v+'</option>').join('');
+function profile(then,back){
+  const m=S.me||{nm:'',nick:''};
+  show('<div class="sheet nar"><div class="top"><h1>Játékos</h1></div><p style="margin-bottom:18px">Ez a név áll az eredményjelzőn, és ezt mondja be a bemondó.</p><div class="form"><label>Név<input id="nm" maxlength="24" autocomplete="off" value="'+esc(m.nm)+'"></label><label>Becenév (nem kötelező)<input id="nk" maxlength="20" autocomplete="off" value="'+esc(m.nick)+'"></label><label>Ország<select id="nt">'+NATS()+'</select></label><p id="er" class="bad"></p><div class="row"><button class="go" data-a="go">Mentés</button><button class="txt" data-a="b">Vissza</button></div></div></div>',
+  {b:back||home,go:()=>{const nm=$('#nm').value.trim();if(!nm){$('#er').textContent='Írj be egy nevet.';$('#nm').focus();return;}
+    S.me={nm,nick:$('#nk').value.trim(),nat:$('#nt').value};
+    if(S.car){const c=X.me(S.car),old=c.nm;Object.assign(c,S.me);S.car.hist.forEach(h=>{if(h[2]===old)h[2]=nm;});}
+    if(S.live){S.live.first=first(nm);S.live.M.names[0]=nm;if(S.live.snap){const z=JSON.parse(S.live.snap);z.names[0]=nm;S.live.snap=JSON.stringify(z);}}
+    save();then();}});
+}
+const needMe=f=>S.me?f():profile(f,home);
 const first=n=>n.trim().split(/\s+/).pop();
 
 /* ---------- beállítások ---------- */
@@ -258,9 +277,10 @@ function dmap(back){show(null);tok++;V.scene(false,MAIN);V.marks=S.map;V.dirty()
 /* ---------- karrier ---------- */
 const NAT=[['HUN','Magyarország'],['ENG','Anglia'],['SCO','Skócia'],['WAL','Wales'],['IRL','Írország'],['NED','Hollandia'],['GER','Németország'],['AUT','Ausztria'],['BEL','Belgium'],['POL','Lengyelország'],['CZE','Csehország'],['SVK','Szlovákia'],['ROU','Románia'],['SRB','Szerbia'],['CRO','Horvátország']];
 function newCareer(){
-  let len='s',nm='',nk='',nt='HUN';const keep=()=>{nm=$('#nm').value;nk=$('#nk').value;nt=$('#nt').value;};
-  const r=()=>{show('<div class="sheet nar"><div class="top"><h1>Karrier indítása</h1></div><p style="margin-bottom:18px">2027 januárja. Versenyengedély nélkül, 1500 fonttal indulsz. Első állomás a Q-School: ha az utolsó nyolcig jutsz, profi vagy.</p><div class="form"><label>Név<input id="nm" maxlength="24" autocomplete="off" value="'+esc(nm)+'"></label><label>Becenév (nem kötelező)<input id="nk" maxlength="20" autocomplete="off" value="'+esc(nk)+'"></label><label>Ország<select id="nt">'+NAT.map(([k,v])=>'<option value="'+k+'"'+(k===nt?' selected':'')+'>'+v+'</option>').join('')+'</select></label><div><p style="margin-bottom:6px">Meccsek hossza (később is átállíthatod)</p>'+seg('len',[['s','Rövid'],['m','Közepes'],['l','Valósághű']],len)+'</div><p id="er" class="bad"></p><div class="row"><button class="go" data-a="go">Indulás</button><button class="txt" data-a="b">Vissza</button></div></div></div>',
-  {len:v=>{keep();len=v;r();},b:home,go:()=>{keep();if(!nm.trim()){$('#er').textContent='Írj be egy nevet, ezt mutatja majd az eredményjelző.';$('#nm').focus();return;}S.car=X.create({nm:nm.trim(),nick:nk.trim(),nat:nt,len});save();career();}});};r();
+  if(!S.me)return profile(newCareer,home);
+  let len='s';const m=S.me;
+  const r=()=>{show('<div class="sheet nar"><div class="top"><h1>Karrier indítása</h1></div><p style="margin-bottom:18px">'+esc(m.nm)+(m.nick?' „'+esc(m.nick)+'”':'')+', 2027 januárja. Versenyengedély nélkül, 1500 fonttal indulsz. Első állomás a Q-School: ha az utolsó nyolcig jutsz, profi vagy.</p><div class="form"><div><p style="margin-bottom:6px">Meccsek hossza (később is átállíthatod)</p>'+seg('len',[['s','Rövid'],['m','Közepes'],['l','Valósághű']],len)+'</div><div class="row"><button class="go" data-a="go">Indulás</button><button data-a="me">Név módosítása</button><button class="txt" data-a="b">Vissza</button></div></div></div>',
+  {len:v=>{len=v;r();},b:home,me:()=>profile(newCareer,newCareer),go:()=>{S.car=X.create({nm:m.nm,nick:m.nick,nat:m.nat,len});save();career();}});};r();
 }
 let tab='most';
 const nat=p=>'<span class="nat">'+p.nat+'</span>';
@@ -313,7 +333,7 @@ function tour(){
   let h='<div class="sheet"><div class="top"><div><h1>'+d.nm+'</h1><span class="mu">'+d.city+', '+C.year+'</span></div><button data-a="home">Főmenü</button></div>';
   if(o){
     const p=X.P(C,o.id),l=X.ranking(C),ro=l.findIndex(r=>r.id===o.id)+1,rm=l.findIndex(r=>!r.id)+1,m=X.me(C);
-    h+='<section class="next" style="--ev:'+d.col[0]+'"><div>'+o.round+', '+(o.setsTo?o.setsTo+' nyert szettig, szettenként '+o.legsTo+' legig':o.legsTo+' nyert legig')+(o.doubleIn?', dupla kezdés':'')+'</div><div class="vs"><div><h2>'+esc(m.nm)+'</h2><p>'+(m.nick?'„'+esc(m.nick)+'”<br>':'')+m.nat+(X.money(C,m)?', '+rm+'. a ranglistán':'')+'</p></div><div class="d" style="font-size:30px">–</div><div><h2>'+esc(p.nm)+'</h2><p>'+(p.nick?'„'+p.nick+'”<br>':'')+p.nat+(ro?', '+ro+'. a ranglistán':'')+'<br>átlaga '+f1(p.avg)+(p.ti?', '+p.ti+' cím':'')+'</p></div></div>'+
+    h+='<section class="next" style="--ev:'+d.col[0]+'"><div>'+o.round+', '+(o.setsTo?o.setsTo+' nyert szettig, szettenként '+o.legsTo+' legig':o.legsTo+' nyert legig')+(o.doubleIn?', dupla kezdés':'')+'</div><div class="vs"><div><h2>'+esc(m.nm)+'</h2><p>'+(m.nick?'„'+esc(m.nick)+'”<br>':'')+m.nat+(X.money(C,m)?', '+rm+'. a ranglistán':'')+'</p></div><div class="d" style="font-size:30px">–</div><div><h2>'+esc(p.nm)+'</h2><p>'+(p.nick?'„'+esc(p.nick)+'”<br>':'')+p.nat+(ro?(p.nat?', ':'')+ro+'. a ranglistán':'')+'<br>várható átlaga '+f1(p.avg)+(p.ti?', '+p.ti+' cím':'')+'</p></div></div>'+
     (d.stop&&t.alive.length===d.stop*2?'<p>Ha nyersz, tiéd a versenyengedély.</p>':o.win?'<p>A továbbjutás legalább '+gbp(o.win)+'.</p>':'')+'<div class="row"><button class="go" data-a="go">Meccs indítása</button></div></section>';
   }else if(!t.done)h+='<section class="next" style="--ev:'+d.col[0]+'"><h2>Kiestél</h2><p>'+(t.out?t.out.nm+', '+gbp(t.out.pr)+' pénzdíj.':'')+'</p><div class="row"><button class="go" data-a="fin">Torna végeredménye</button></div></section>';
   else h+='<section class="next" style="--ev:'+d.col[0]+'"><h2 style="color:'+d.col[1]+'">'+(t.out&&t.out.win?(t.champ===0?(t.k==='wc'?'Világbajnok vagy!':t.k==='wcq'?'Kijutottál a világbajnokságra!':'Megnyerted a tornát!'):'Megvan a versenyengedély!'):t.champ!==undefined?'Győztes: '+esc(X.P(C,t.champ).nm):'Vége a selejtezőnek')+'</h2><p>'+(t.out?'A te eredményed: '+t.out.nm.toLowerCase()+(t.out.pr?', '+gbp(t.out.pr):'')+'.':'')+'</p><div class="row"><button class="go" data-a="next">Tovább a naptárban</button></div></section>';
@@ -324,7 +344,7 @@ function tour(){
    fin:()=>{X.finish(C,t);rsel=-1;save();if(t.champ!==undefined)Snd.cheer(.3,2);tour();},
    next:()=>{X.closeSlot(C);rsel=-1;save();career('most');},
    go:()=>needCal(()=>{rsel=-1;Snd.fanfare();const p=X.P(C,o.id),av=p.avg+E.gauss()*3.5;
-     begin({mode:'career',first:first(X.me(C).nm),sig:E.sigmaFor(clamp(av,58,108)),title:d.nm,round:o.round,col:d.col,M:E.newMatch({names:[X.me(C).nm,p.nm],legsTo:o.legsTo,setsTo:o.setsTo,doubleIn:o.doubleIn,first:Math.random()<.5?0:1})});})});
+     begin({mode:'career',first:first(X.me(C).nm),opp:callName(p),sig:E.sigmaFor(clamp(av,58,108)),title:d.nm,round:o.round,col:d.col,M:E.newMatch({names:[X.me(C).nm,p.nm],legsTo:o.legsTo,setsTo:o.setsTo,doubleIn:o.doubleIn,first:Math.random()<.5?0:1})});})});
   if(t.done&&t.champ===0&&!t.cel){t.cel=1;save();Snd.fanfare();Snd.cheer(.7,5);}
 }
 function seasonSum(){

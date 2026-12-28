@@ -2,37 +2,11 @@
 (function(root){
 'use strict';
 const E=root.E||require('./engine.js');
-const rnd=Math.random,ri=(a,b)=>a+Math.floor(rnd()*(b-a+1)),pick=a=>a[Math.floor(rnd()*a.length)];
+const rnd=Math.random;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 
-/* kitalált játékosok */
-const N={
-ENG:[13,'Barnaby Clive Desmond Fraser Harvey Joel Kieran Leighton Miles Nigel Reece Rowan Spencer Toby Vince','Ashcombe Birtwell Crowsdale Dunnaker Eastlow Fernyhough Garside Hollowell Inchbold Kettlewick Lambshaw Mossgrove Oakenfull Pinchbeck Ravensdale Skelhorn Thistlewood Underhay Wexcombe Yardlow'],
-NED:[9,'Bas Coen Dirk Freek Gijs Joost Koen Maarten Ruud Sjoerd Teun Wouter','van Aldenkamp Boomsluiter Dijkgraver van Eekelaar Grootveen Hazelbosch Kuipersma van Loosbergen Meeuwstra Oosterling ter Schuurman Vlietland'],
-GER:[6,'Arne Detlef Falk Henning Jannik Lennard Ralf Torben','Ahrendorfer Birkenhain Dornbusch Eichstetter Grünwalder Holzapfel Lindenau Steinbrecher'],
-SCO:[4,'Angus Callum Ewan Fergus Hamish Lachlan','Abernock Balgowrie Drumfeld Glenmuir Kilbrannan Strathlow'],
-WAL:[4,'Aled Dewi Emrys Gethin Owain Rhodri','Bryncoed Cadwalder Llanfair Penrhos Trevallyn Wynstay'],
-BEL:[3,'Dries Geert Jorre Lowie Pieter','Claesbeek Dewinterling Hoogstraeten Lemmensvoort Verstrepel'],
-IRL:[3,'Cathal Declan Eoin Fintan Padraig','Ballinroe Carrigan Dunleary Kilcastle Mulvanney'],
-AUS:[2,'Brodie Darcy Lachie Trent','Billabrook Coolangate Murrindale Warrigal'],
-HUN:[3,'Ákos Bence Dávid Gergő Levente Márton Szabolcs','Bodrogközi Csillaghegyi Hajnalosi Kemenesi Nyárádi Tiszavölgyi Zsombolyai'],
-POL:[2,'Bartek Jacek Mirosław Tomek','Brzezinka Jaworowicz Kalinowiec Olszynka'],
-CZE:[2,'Jiří Lubomír Ondřej Vojtěch','Hradecký Jezerníček Lipovský Skalnička'],
-AUT:[2,'Alois Florian Korbinian Matthäus','Bergstaller Hochgruber Seewaldner Tannhofer'],
-SWE:[1,'Anders Göran Lars Torbjörn','Björkelund Lindvattnet Stenmarken'],
-CRO:[1,'Ante Goran Tomislav','Jadranić Kamenarić Vrbanec'],
-USA:[1,'Chuck Darnell Wyatt','Hollenbrook Ridgeway Stonecipher'],
-JPN:[1,'Daisuke Hiroto Kenji','Asahikawa Mizunobe Takamori']};
-const TWO=/(van|ter) (\S+)/g;
-for(const k in N){N[k][1]=N[k][1].split(' ');N[k][2]=N[k][2].replace(TWO,'$1_$2').split(' ').map(s=>s.replace('_',' '));}
-const BAG=Object.entries(N).flatMap(([k,v])=>Array(v[0]).fill(k));
-const NICK='A Kalapács|A Révkalauz|Jégkocka|A Harangozó|Dupla Bajusz|A Kohász|Szélvihar|Az Ács|Villám|A Könyvelő|Kőszikla|A Molnár|Tigrisszem|A Professzor|Gőzmozdony|A Hentes|Aranykéz|A Postás|Viperafog|A Kapitány|Mennydörgés|A Pék|Éjféli Bagoly|A Toronyőr|Vaskesztyű|A Kertész|Hurrikán|Az Órásmester|Rozsdás|A Vadász|Lavina|A Halász'.split('|');
-
-function mkPlayer(id,avg,used,age){
-  let nm,nat;do{nat=pick(BAG);nm=pick(N[nat][1])+' '+pick(N[nat][2]);}while(used.has(nm));used.add(nm);
-  return{id,nm,nat,age:age||ri(19,47),avg:+clamp(avg,64,104).toFixed(1),tour:false,m:[{},{},{}],ct:0,ti:0};
-}
+const ROSTER=root.PLAYERS||require('./players.js');
 
 /* naptár. pr: díj a kiesés köre szerint, a végén a győztesé (ezer font) */
 const K=a=>a.map(x=>Math.round(x*1000));
@@ -203,36 +177,41 @@ function seasonEnd(C){
   else if(C.P[0].ct>0&&ctRank(C).findIndex(p=>p.id===0)<2){C.card={until:C.year+2};sum.card='ct';}
   me(C).tour=!!C.card;
   sum.spons=C.card?(mine<=8?60000:mine<=16?30000:mine<=32?12000:mine<=64?5000:1500):500;C.cash+=sum.spons;
-  const used=new Set(C.P.map(p=>p.nm));
   const ai=rk.filter(r=>r.id&&P(C,r.id).tour).map(r=>P(C,r.id));
   for(const p of ai.slice(-24)){p.tour=false;p.m=[{},{},{}];}
   C.P.filter(p=>p.id&&!p.tour).sort((a,b)=>b.avg+b.ct/500-a.avg-a.ct/500).slice(0,24).forEach(p=>{p.tour=true;p.m=[{},{},{}];});
   C.P.forEach((p,i)=>{
-    p.ct=0;p.age++;p.m=[{},p.m[0],p.m[1]];
-    if(!i)return;
-    p.avg=+clamp(p.avg+(p.age<26?1:p.age>39?-.8:0)+E.gauss()*1.1,64,104).toFixed(1);
-    if(p.age>48&&rnd()<.3){const n=mkPlayer(i,p.tour?80+rnd()*8:68+rnd()*14,used,ri(17,21));n.tour=p.tour;C.P[i]=n;}
+    p.ct=0;p.m=[{},p.m[0],p.m[1]];
+    if(i)p.avg=+clamp(p.avg+(p.base-p.avg)*.15+E.gauss()*1.2,64,104).toFixed(1);
   });
   C.years.push({y:C.year,rank:mine,$:C.yr.$,ti:C.yr.ti,w:C.yr.w,l:C.yr.l,avg:C.yr.d?C.yr.p/C.yr.d*3:0});
   C.year++;C.slot=0;C.yr=yr();C.sum=sum;C.hist=C.hist.slice(-120);C.res=C.res.filter(r=>r[0]>=C.year-1);
 }
 const yr=()=>({$:0,ti:0,w:0,l:0,p:0,d:0,ev:0});
+/* a valódi kétéves pénzdíj elosztása a ranglistás tornák között, hogy szezon közben fokozatosan évüljön el */
+const PURSE=MAIN.map(t=>t?t.pr.reduce((a,x)=>a+x,0):0),PSUM=PURSE.reduce((a,x)=>a+x,0);
+function past(p,sum){
+  const half=Math.round(sum/2);p.m=[{},{},{}];
+  for(const y of[1,2]){const all=y===1?half:sum-half;let left=all;PURSE.forEach((w,i)=>{if(!w)return;const v=i===PURSE.length-1?left:Math.round(all*w/PSUM);if(v)p.m[y][i]=v;left-=v;});}
+}
+const mk=(r,i)=>{const p={id:i+1,nm:r.nm,nat:r.nat,nick:r.nick,avg:r.avg,base:r.avg,tour:i<128,ct:0,ti:0};past(p,r.$);return p;};
+const CHAMPS=[[2025,'wc','Luke Littler'],[2026,'wc','Luke Littler']];
 function create(o){
-  const used=new Set([o.nm]),pl=[{id:0,nm:o.nm,nick:o.nick,nat:o.nat,age:0,avg:70,tour:false,m:[{},{},{}],ct:0,ti:0}];
-  for(let i=0;i<128;i++){const p=mkPlayer(i+1,79+21*Math.exp(-i/38)+E.gauss(),used);p.tour=true;if(i<NICK.length)p.nick=NICK[i];pl.push(p);}
-  for(let i=0;i<72;i++)pl.push(mkPlayer(129+i,67+rnd()*15,used,ri(18,44)));
-  const C={P:pl,year:2025,slot:0,cash:1500,won:0,len:o.len||'s',card:null,wcq:0,t:null,yr:yr(),years:[],titles:[],hist:[],res:[],gear:[0,0,0],sum:null};
-  /* két szezon előtörténet, hogy legyen valódi ranglista */
-  for(let y=0;y<2;y++){
-    CAL.forEach((c,s)=>{C.slot=s;if(MAIN[s])finish(C,start(C,MAIN[s],false));});
-    C.P.forEach(p=>{p.m=[{},p.m[0],p.m[1]];p.ct=0;});C.year++;
-  }
-  C.slot=0;C.P.forEach(p=>{p.ti=0;});return C;
+  const pl=[{id:0,nm:o.nm,nick:o.nick,nat:o.nat,avg:70,tour:false,m:[{},{},{}],ct:0,ti:0},...ROSTER.map(mk)];
+  return{pv:2,P:pl,year:2027,slot:0,cash:1500,won:0,len:o.len||'s',card:null,wcq:0,t:null,yr:yr(),years:[],titles:[],hist:CHAMPS.slice(),res:[],gear:[0,0,0],sum:null};
+}
+/* régi mentés: a kitalált mezőny helyére erősorrendben a valódi játékosok kerülnek, a saját eredmények maradnak */
+function migrate(C){
+  if(C.pv===2)return false;
+  const rk=C.P.filter(p=>p.id).sort((a,b)=>b.tour-a.tour||money(C,b)-money(C,a)||b.avg-a.avg),mine=me(C).nm;
+  rk.forEach((p,i)=>{const n=mk(ROSTER[i],i);n.id=p.id;n.tour=p.tour;n.ct=p.ct;C.P[p.id]=n;});
+  C.hist=[...CHAMPS,...C.hist.filter(h=>h[2]===mine)];if(C.sum)C.sum.top=ranking(C).slice(0,5).map(r=>[P(C,r.id).nm,r.$]);
+  C.pv=2;return true;
 }
 const GEAR=[
  {nm:'Nyilak',ds:'Kisebb oldalirányú hiba',lv:['Kocsmai sárgaréz','80% volfrám, 23 g','90% volfrám, 22 g','95% volfrám, saját széria'],pr:[0,2500,15000,80000],f:[1,.92,.85,.78]},
  {nm:'Edző',ds:'Kevésbé bünteti a rossz tempót',lv:['Nincs edző','Klubedző, heti egy óra','Volt profi','Teljes stáb'],pr:[0,4000,22000,110000],f:[1,.92,.85,.78]},
  {nm:'Mentális tréning',ds:'Kisebb kézremegés kiszállónál',lv:['Semmi','Légzőgyakorlatok','Sportpszichológus','Állandó mentális stáb'],pr:[0,3000,16000,70000],f:[1,.75,.55,.35]}];
-const X={T,CAL,GEAR,create,ranking,rankOf,ctRank,money,slotInfo,status,enter,closeSlot,round,opp,inIt,finish,roundName,sorted,pairs,start,fmt,P,me};
+const X={ROSTER,migrate,T,CAL,GEAR,create,ranking,rankOf,ctRank,money,slotInfo,status,enter,closeSlot,round,opp,inIt,finish,roundName,sorted,pairs,start,fmt,P,me};
 if(typeof module!=='undefined')module.exports=X;else root.X=X;
 })(this);

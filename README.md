@@ -33,7 +33,9 @@ A játékállás az eszközön, a böngésző tárhelyén mentődik. A főképer
 Lendítős 501-es darts, karrierrel: https://molnarzsoltphoto.github.io/rakpart/darts/
 
 - `engine.js`: tábla, szabályok, kiszállók, gépi dobás
-- `career.js`: játékosok, naptár, ranglista, pénzdíjak (a játékosok és tornák kitaláltak)
+- `career.js`: játékosok, naptár, ranglista, pénzdíjak (a tornák és a versenynaptár egyszerűsítettek)
+- `players.js`: 200 valódi játékos a PDC élő világranglistájáról (dartsrankings.com, 2026. dec. 28.); az erősségük a pénzdíjukból számolódik
+- Rajongói játék, nem áll kapcsolatban a PDC-vel vagy a játékosokkal
 - `stage.js`: rajzolás és hangok
 - `game.js`: dobásmechanika, meccsmenet, képernyők
 
