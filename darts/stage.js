@@ -112,14 +112,14 @@ size();requestAnimationFrame(loop);
 /* hang: minden szintetizált */
 let A,out,noise,amb;const S={on:true,call:true};
 S.init=()=>{
-  if(A){if(A.state==='suspended')A.resume();return;}
+  if(A){if(A.state!=='running')A.resume().catch(()=>{});return;}
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
   A=new C();out=A.createGain();out.gain.value=S.on?.8:0;out.connect(A.destination);
   noise=A.createBuffer(1,A.sampleRate*3,A.sampleRate);const d=noise.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){b=.94*b+.06*(Math.random()*2-1);d[i]=b*3.2;}
   amb=A.createGain();amb.gain.value=0;const n=src(noise,true),f=A.createBiquadFilter();f.type='bandpass';f.frequency.value=520;f.Q.value=.6;n.connect(f).connect(amb).connect(out);n.start();
 };
 const src=(b,l)=>{const s=A.createBufferSource();s.buffer=b;s.loop=!!l;return s;};
-S.set=on=>{S.on=on;if(out)out.gain.setTargetAtTime(on?.8:0,A.currentTime,.05);if(!on&&window.speechSynthesis)speechSynthesis.cancel();};
+S.set=on=>{S.on=on;if(out)out.gain.setTargetAtTime(on?.8:0,A.currentTime,.05);if(!on)S.hush();};
 S.hall=v=>{if(amb)amb.gain.setTargetAtTime(v,A.currentTime,.4);};
 S.thud=()=>{if(!A)return;const t=A.currentTime,o=A.createOscillator(),v=A.createGain();o.frequency.setValueAtTime(190,t);o.frequency.exponentialRampToValueAtTime(62,t+.07);v.gain.setValueAtTime(.55,t);v.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(v).connect(out);o.start(t);o.stop(t+.13);
   const n=src(noise),f=A.createBiquadFilter(),w=A.createGain();f.type='highpass';f.frequency.value=1500;w.gain.setValueAtTime(.7,t);w.gain.exponentialRampToValueAtTime(.001,t+.035);n.connect(f).connect(w).connect(out);n.start(t,Math.random()*2);n.stop(t+.05);};
@@ -127,8 +127,20 @@ S.cheer=(v,len)=>{V.cheer=Math.max(V.cheer,len*.62);if(!A)return;const t=A.curre
   for(const[fr,q,a]of[[650,.8,1],[1250,1.4,.75],[2300,2,.4]]){const n=src(noise,true),f=A.createBiquadFilter(),w=A.createGain();f.type='bandpass';f.Q.value=q;f.frequency.setValueAtTime(fr*.8,t);f.frequency.linearRampToValueAtTime(fr*1.12,t+.35);f.frequency.linearRampToValueAtTime(fr*.85,t+len);w.gain.setValueAtTime(.0001,t);w.gain.linearRampToValueAtTime(v*a,t+.16);w.gain.setValueAtTime(v*a,t+len*.45);w.gain.exponentialRampToValueAtTime(.0005,t+len);n.connect(f).connect(w).connect(out);n.start(t,Math.random()*2);n.stop(t+len);}};
 S.groan=()=>{if(!A)return;const t=A.currentTime,n=src(noise,true),f=A.createBiquadFilter(),w=A.createGain();f.type='bandpass';f.Q.value=2.5;f.frequency.setValueAtTime(520,t);f.frequency.linearRampToValueAtTime(230,t+.9);w.gain.setValueAtTime(.0001,t);w.gain.linearRampToValueAtTime(.6,t+.15);w.gain.exponentialRampToValueAtTime(.001,t+1);n.connect(f).connect(w).connect(out);n.start(t);n.stop(t+1);};
 S.fanfare=()=>{if(!A)return;const t=A.currentTime;[[0,196],[.16,247],[.32,294],[.48,392],[.8,330],[.96,392],[1.12,494]].forEach(([d,f],i)=>{for(const m of[1,1.5,2.005]){const o=A.createOscillator(),w=A.createGain(),l=A.createBiquadFilter();o.type='sawtooth';o.frequency.value=f*m/(m===1.5?1:1);l.type='lowpass';l.frequency.value=1500;const L=i===3||i===6?.55:.15;w.gain.setValueAtTime(.0001,t+d);w.gain.linearRampToValueAtTime(m===1?.12:.05,t+d+.02);w.gain.exponentialRampToValueAtTime(.001,t+d+L);o.connect(l).connect(w).connect(out);o.start(t+d);o.stop(t+d+L+.02);}});};
-let voice=null;const vs=()=>{if(!window.speechSynthesis)return;const l=speechSynthesis.getVoices();voice=l.find(v=>v.lang==='en-GB'&&/male|george|ryan|daniel/i.test(v.name)&&!/female/i.test(v.name))||l.find(v=>v.lang==='en-GB')||l.find(v=>/^en/.test(v.lang))||null;};
-if(window.speechSynthesis){vs();speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',vs);}
-S.say=(t,big)=>{if(!S.on||!S.call||!window.speechSynthesis||!voice)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=voice;u.lang=voice.lang;u.rate=big?.78:1;u.pitch=big?1.25:.95;speechSynthesis.speak(u);};
+/* bemondó: a rendszer beszédhangja. iPaden az első megszólalást koppintásnak kell indítania, a hanglista pedig későn vagy üresen jön */
+const sy_=window.speechSynthesis;let voice=null,open=false,cur=null,tm=0;
+const vs=()=>{const l=(sy_&&sy_.getVoices()||[]).map(v=>({v,l:(v.lang||'').replace('_','-').toLowerCase(),n:v.name||''})),gb=l.filter(x=>x.l.startsWith('en-gb')),f=gb.find(x=>/\bmale|george|ryan|daniel|arthur/i.test(x.n)&&!/female/i.test(x.n))||gb[0]||l.find(x=>x.l.startsWith('en'));voice=f?f.v:null;};
+if(sy_){vs();sy_.addEventListener&&sy_.addEventListener('voiceschanged',vs);}
+S.unlock=()=>{if(open||!sy_||!S.on||!S.call)return;open=true;try{const u=new SpeechSynthesisUtterance('.');u.volume=0;u.lang='en-GB';cur=u;sy_.speak(u);}catch(e){}};
+S.say=(t,big,cb)=>{
+  if(!sy_||!cb&&(!S.on||!S.call))return;if(!voice)vs();clearTimeout(tm);
+  const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.lang=voice?voice.lang.replace('_','-'):'en-GB';u.rate=big?.78:1;u.pitch=big?1.25:.95;
+  if(cb){u.onstart=()=>cb(true);u.onerror=e=>cb(false,e.error);}
+  cur=u;const go=()=>{try{sy_.resume();sy_.speak(u);}catch(e){}};
+  /* a megszakítás utáni azonnali beszédet több tábletes böngésző elnyeli */
+  if(sy_.speaking||sy_.pending){sy_.cancel();if(cb)go();else tm=setTimeout(go,90);}else go();
+};
+S.hush=()=>{clearTimeout(tm);if(sy_)sy_.cancel();};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)S.hush();else if(A&&A.state!=='running')A.resume().catch(()=>{});});
 window.V=V;window.Snd=S;
 })();

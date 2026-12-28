@@ -205,13 +205,13 @@ function show(html,a){
 const snd=()=>$('#bsnd').textContent=S.set.snd?'Hang be':'Hang ki';
 function toggleSnd(){S.set.snd=!S.set.snd;Snd.set(S.set.snd);save();snd();}
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-a]');if(!b)return;Snd.init();const k=b.dataset.a;
+  const b=e.target.closest('[data-a]');if(!b)return;Snd.init();if(b.dataset.a!=='call')Snd.unlock();const k=b.dataset.a;
   if(k==='snd')return toggleSnd();
   if(k==='pause')return leave();
   if(acts[k])acts[k](b.dataset.v,b);
 });
 function leave(){
-  if(S.live&&S.live.snap)S.live.M=JSON.parse(S.live.snap);save();if(window.speechSynthesis)speechSynthesis.cancel();
+  if(S.live&&S.live.snap)S.live.M=JSON.parse(S.live.snap);save();Snd.hush();
   home();
 }
 const seg=(k,o,cur)=>'<div class="seg">'+o.map(([v,n])=>'<button data-a="'+k+'" data-v="'+v+'" aria-pressed="'+(v==cur)+'">'+n+'</button>').join('')+'</div>';
@@ -261,9 +261,11 @@ function settings(back){
   const s=S.set,r=()=>settings(back);
   show('<div class="sheet nar"><div class="top"><h1>Beállítások</h1></div><div class="form"><div><p>Dobás nehézsége</p><p class="mu" style="margin-bottom:6px">Mennyire büntesse a játék a pontatlan mozdulatot.</p>'+seg('diff',Object.entries(DIFF).map(([k,v])=>[k,v[0]]),s.diff)+'</div>'+
   (S.car?'<div><p>Karriermeccsek hossza</p><p class="mu" style="margin-bottom:6px">Új körtől érvényes.</p>'+seg('len',[['s','Rövid'],['m','Közepes'],['l','Valósághű']],S.car.len)+'</div>':'')+
-  '<div><p style="margin-bottom:6px">Hang</p>'+seg('so',[[1,'Be'],[0,'Ki']],+s.snd)+'</div><div><p style="margin-bottom:6px">Angol bemondó</p>'+seg('ca',[[1,'Be'],[0,'Ki']],+s.call)+'</div><div><p style="margin-bottom:6px">Ellenfél tempója</p>'+seg('fa',[[0,'Normál'],[1,'Gyors']],+s.fast)+'</div>'+
+  '<div><p style="margin-bottom:6px">Hang</p>'+seg('so',[[1,'Be'],[0,'Ki']],+s.snd)+'</div><div><p style="margin-bottom:6px">Angol bemondó</p>'+seg('ca',[[1,'Be'],[0,'Ki']],+s.call)+'<div class="row" style="margin-top:8px"><button data-a="call">Bemondó próbája</button><span id="cr" class="mu" role="status"></span></div></div><div><p style="margin-bottom:6px">Ellenfél tempója</p>'+seg('fa',[[0,'Normál'],[1,'Gyors']],+s.fast)+'</div>'+
   '<div class="row"><button data-a="cal">Dobás újbóli bemérése</button>'+(S.car?'<button data-a="del">Karrier törlése</button>':'')+'</div><div class="row"><button class="go" data-a="b">Kész</button></div></div></div>',
-  {diff:v=>{s.diff=v;save();r();},len:v=>{S.car.len=v;save();r();},so:v=>{s.snd=!!+v;Snd.set(s.snd);save();r();},ca:v=>{s.call=!!+v;Snd.call=s.call;save();r();},fa:v=>{s.fast=!!+v;save();r();},b:back,cal:()=>guard(()=>calibrate(r)),
+  {diff:v=>{s.diff=v;save();r();},len:v=>{S.car.len=v;save();r();},so:v=>{s.snd=!!+v;Snd.set(s.snd);save();r();},ca:v=>{s.call=!!+v;Snd.call=s.call;save();r();},call:()=>{const o=$('#cr'),say=t=>{if(o.isConnected)o.textContent=t;};if(!window.speechSynthesis)return say('Ez a böngésző nem tud beszélni. Próbáld Safariban vagy Chrome-ban.');
+     let ok=false;say('Most kellene hallanod: „One hundred and eighty!”');Snd.say('One hundred and eighty!',true,(g,er)=>{ok=g;if(!g&&er!=='interrupted'&&er!=='canceled')say('A készülék nem indította el a beszédet ('+er+'). Nézd meg, van-e angol felolvasóhang telepítve.');});
+     setTimeout(()=>{if(!ok&&o.isConnected&&/^Most/.test(o.textContent))say('Nem indult el a beszéd. Nézd meg a készülék beállításaiban, van-e angol felolvasóhang, majd töltsd újra az oldalt.');},3500);},fa:v=>{s.fast=!!+v;save();r();},b:back,cal:()=>guard(()=>calibrate(r)),
    del:()=>show('<div class="sheet nar"><div class="top"><h1>Törlöd a karriert?</h1></div><p>'+esc(X.me(S.car).nm)+' minden eredménye, pénze és címe végleg elvész.</p><div class="row" style="margin-top:20px"><button data-a="y">Karrier törlése</button><button class="go" data-a="n">Megtartom</button></div></div>',{y:()=>{S.car=null;if(S.live&&S.live.mode==='career')S.live=null;save();home();},n:r})});
 }
 
