@@ -9,10 +9,11 @@ const mix=(h,b,t)=>{const p=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),x=p(h
 
 function size(){
   W=innerWidth;H=innerHeight;D=Math.min(2,devicePixelRatio||1);cv.width=W*D;cv.height=H*D;
-  const port=W<=900||W/H<1.1;
-  const dia=port?Math.min(W*.95,H*.62):Math.min(H*.84,W*.6);
-  V.k=dia/450;V.cx=W/2;V.cy=port?Math.max(dia/2+64,H*.4):H*.47;
+  const port=W/H<1.1,low=!port&&H<560;
+  const dia=port?Math.min(W*.95,H*.62):Math.min(H*(low?.88:.84),W*.6);
+  V.k=dia/450;V.cx=W/2;V.cy=port?Math.max(dia/2+64,H*.4):H*(low?.5:.47);
   if(V.menu){V.k=Math.max(W,H)*.86/450;V.cx=port?W*.95:W*.86;V.cy=H*.52;}
+  document.documentElement.style.setProperty('--under',Math.round(V.cy+V.k*225*1.13+6)+'px');
   board();back();
 }
 function sector(c,r0,r1,i,f){const a=(i*18-99)*Math.PI/180,b=a+Math.PI/10;c.beginPath();c.arc(0,0,r1,a,b);c.arc(0,0,r0,b,a,true);c.closePath();c.fillStyle=f;c.fill();}

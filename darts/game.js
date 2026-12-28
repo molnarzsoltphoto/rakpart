@@ -13,6 +13,7 @@ if(S.car){
   if(!S.me){const m=S.car.P[0];S.me={nm:m.nm,nick:m.nick||'',nat:m.nat};}
   if(X.migrate(S.car)&&S.live&&S.live.mode==='career'){const o=S.car.t&&X.opp(S.car,S.car.t);if(o){const n=X.P(S.car,o.id);for(const k of['M','snap']){const M=k==='M'?S.live.M:JSON.parse(S.live.snap||'null');if(!M)continue;M.names[1]=n.nm;if(k==='snap')S.live.snap=JSON.stringify(M);}S.live.sig=E.sigmaFor(n.avg);}}
 }
+if(S.cal&&!S.cal.u){S.cal.ls+=Math.log(innerHeight/1000);S.cal.u=1;}
 if(!S.q||S.q.opp===undefined)S.q={opp:40,legs:3};
 let warned=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){if(!warned){warned=true;alert('A böngésző nem engedi menteni az állást (privát ablak vagy megtelt tárhely).');}}};
@@ -31,11 +32,11 @@ function sway(now){
   return[a*Math.sin(now/310+drag.s),a*Math.cos(now/243+drag.s*2)];
 }
 function evalStroke(P){
-  const H=V.h(),end=P[P.length-1];let ti=P.length-1;
+  const H=1000,end=P[P.length-1];let ti=P.length-1;
   for(let i=P.length-1;i>=0&&end.t-P[i].t<500;i--)if(P[i].y<P[ti].y)ti=i;
   let lo=ti;for(let i=ti;i>=0&&P[ti].t-P[i].t<1200;i--)if(P[i].y>P[lo].y)lo=i;
   const a=P[lo],b=P[ti],dy=(a.y-b.y)/H,dx=(b.x-a.x)/H;
-  if(dy<.05)return null;
+  if(dy<.036)return null;
   let v=0;
   for(let i=lo,j=lo;j<=ti;j++){while(i<j&&P[j].t-P[i+1].t>=32)i++;const dt=P[j].t-P[i].t;if(dt>=14)v=Math.max(v,Math.hypot(P[j].x-P[i].x,P[j].y-P[i].y)/H/dt*1000);}
   if(!v)v=Math.hypot(dx,dy)/Math.max(14,b.t-a.t)*1000;
@@ -51,15 +52,22 @@ cv.addEventListener('pointerdown',e=>{
   Snd.init();if(skipAI){skipAI();return;}
   if(!In.on||drag||e.button)return;const p=V.toBoard(e.clientX,e.clientY);if(Math.hypot(p.x,p.y)>235)return;
   e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(_){}
+  const f=e.pointerType==='touch';if(f!==touch){touch=f;}
+  if(f)Object.assign(p,snap(p));
   drag={id:e.pointerId,a:p,p:[smp(e)],t0:performance.now(),s:Math.random()*6};V.aim={...p,l:lab(p)};V.held={x:e.clientX,y:e.clientY+18};V.dirty();
 });
+/* ujjal nem lehet milliméterre célozni: a közeli tripla, dupla vagy bull közepére ugrik a célkereszt */
+let touch=matchMedia('(pointer:coarse)').matches;
+const SNAP=[...E.ORDER.flatMap(n=>['T'+n,'D'+n]),'Bull'].map(t=>E.pos(t));
+function snap(p){let b=p,d=15;for(const[x,y]of SNAP){const q=Math.hypot(p.x-x,p.y-y);if(q<d){d=q;b={x,y};}}return{x:b.x,y:b.y};}
+const how=()=>touch?'Tedd az ujjad a célpontra, húzd lejjebb, pöccintsd felfelé, és engedd el.':'Nyomd le a gombot a célponton, húzd hátra, lendítsd felfelé, engedd el.';
 const drop=()=>{drag=null;V.held=null;V.dirty();};
 cv.addEventListener('pointercancel',drop);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerup',e=>{
   if(!drag||e.pointerId!==drag.id)return;drag.p.push(smp(e));
   const r=evalStroke(drag.p);
-  if(!r){drop();tip('Lendítsd felfelé az egeret, és közben engedd el a gombot.');return;}
+  if(!r){drop();tip(touch?'Pöccints felfelé, és közben emeld fel az ujjad.':'Lendítsd felfelé az egeret, és közben engedd el a gombot.');return;}
   const[wx,wy]=sway(performance.now()),aim={x:drag.a.x+wx,y:drag.a.y+wy},from={x:e.clientX,y:e.clientY+18},cb=In.cb;
   drop();V.aim=null;In={on:false,cb:null};cv.classList.remove('aim');tip('');cb(r,aim,from);
 });
@@ -73,7 +81,7 @@ function land(r,aim){
 }
 function fb(da,ds){
   const a=50+clamp(da/9,-1,1)*48,b=50+clamp(ds/.5,-1,1)*48,p=Math.round((Math.exp(ds)-1)*100);
-  $('#fb').innerHTML='<div>Irány: '+(Math.abs(da)<.8?'egyenes':f1(Math.abs(da))+'° '+(da<0?'balra':'jobbra'))+'</div><div class="bar"><i style="left:'+a+'%"></i></div><div>Lendület: '+(Math.abs(p)<4?'pontos':Math.abs(p)+'% '+(p<0?'gyenge, mélyre ment':'erős, magasra ment'))+'</div><div class="bar" style="margin-bottom:3px"><i style="left:'+b+'%"></i></div>';
+  $('#fb').innerHTML='<div><span>Irány: </span>'+(Math.abs(da)<.8?'egyenes':f1(Math.abs(da))+'° '+(da<0?'balra':'jobbra'))+'</div><div class="bar"><i style="left:'+a+'%"></i></div><div><span>Lendület: </span>'+(Math.abs(p)<4?'pontos':Math.abs(p)+'% '+(p<0?'gyenge':'erős')+'<span>'+(p<0?', mélyre ment':', magasra ment')+'</span>')+'</div><div class="bar" style="margin-bottom:3px"><i style="left:'+b+'%"></i></div>';
   $('#fb').style.display='';
 }
 const tip=t=>{$('#tip').textContent=t;$('#tip').classList.toggle('on',!!t);};
@@ -89,7 +97,7 @@ async function calibrate(then){
   const A=[],L=[];
   for(let i=0;i<9;i++){
     if(i&&i%3===0){await wait(700);if(my!==tok)return;V.darts=[];}
-    tip(i===0?'Nyomd le a gombot a tábla közepén, húzd kicsit lefelé, aztán lendítsd felfelé és engedd el. A saját, kényelmes tempódban.':'Még '+(9-i)+' nyíl. Mindig ugyanazzal a mozdulattal.');
+    tip(i===0?(touch?'Tedd az ujjad a tábla közepére, húzd lejjebb, pöccintsd felfelé, és engedd el.':'Nyomd le a gombot a tábla közepén, húzd kicsit lefelé, aztán lendítsd felfelé és engedd el.')+' A saját, kényelmes tempódban.':'Még '+(9-i)+' nyíl. Mindig ugyanazzal a mozdulattal.');
     const[r,aim,from]=await await1();if(my!==tok)return;
     const da=i?r.ang-med(A):r.ang*.5,ds=i?r.ls-med(L):0;A.push(r.ang);L.push(r.ls);
     if(i)fb(da,ds);
@@ -97,9 +105,9 @@ async function calibrate(then){
   }
   const sd=(a,m)=>{const d=a.map(x=>Math.abs(x-m)).sort((x,y)=>x-y).slice(0,8);return Math.sqrt(d.reduce((q,x)=>q+x*x,0)/d.length);};
   const b=med(A),ls=med(L);
-  S.cal={b:clamp(b,-35,35),ls,sd:clamp((sd(A,b)*9+3*4)/13,1.3,9),ss:clamp((sd(L,ls)*9+.15*4)/13,.07,.45)};save();
+  S.cal={u:1,b:clamp(b,-35,35),ls,sd:clamp((sd(A,b)*9+3*4)/13,1.3,9),ss:clamp((sd(L,ls)*9+.15*4)/13,.07,.45)};save();
   tip('');await wait(500);if(my!==tok)return;
-  show('<div class="sheet nar"><div class="top"><h1>A kezedhez igazítva</h1></div><p>Ez a lendület most a „pontos” erő, és ehhez a kézmozgáshoz számítjuk az irányt. A mozdulatod szórása: irányban '+f1(S.cal.sd)+'°, lendületben '+Math.round(S.cal.ss*100)+'%.</p><p style="margin:14px 0 22px" class="mu">Gyengébb dobás a célpont alá, erősebb fölé megy. Ha egeret cserélsz, mérd be újra a Beállításokban.</p><div class="row"><button class="go" data-a="ok">Tovább</button><button data-a="recal">Még egyszer</button></div></div>',{ok:then,recal:()=>calibrate(then)});
+  show('<div class="sheet nar"><div class="top"><h1>A kezedhez igazítva</h1></div><p>Ez a lendület most a „pontos” erő, és ehhez a kézmozgáshoz számítjuk az irányt. A mozdulatod szórása: irányban '+f1(S.cal.sd)+'°, lendületben '+Math.round(S.cal.ss*100)+'%.</p><p style="margin:14px 0 22px" class="mu">Gyengébb dobás a célpont alá, erősebb fölé megy. Ha egeret vagy eszközt cserélsz, mérd be újra a Beállításokban.</p><div class="row"><button class="go" data-a="ok">Tovább</button><button data-a="recal">Még egyszer</button></div></div>',{ok:then,recal:()=>calibrate(then)});
 }
 const needCal=f=>S.cal?f():calibrate(f);
 
@@ -108,7 +116,7 @@ async function practice(){
   const my=++tok;S.live=null;press=1;show(null);V.scene(false,MAIN);Snd.hall(0);
   $('#bug').innerHTML='<b>Gyakorlás</b><span>szabad dobás</span>';$('#fb').style.display='none';
   let n=0,p=0,v=[];const hud=()=>$('#sb').innerHTML='<div class="hd"><span>'+n+' nyíl</span><span>Átlag '+(n?f1(p/n*3):'–')+'</span></div><div class="vis">'+[0,1,2].map(i=>'<span>'+(v[i]?v[i].l:'')+'</span>').join('')+'<span class="tot">'+v.reduce((a,h)=>a+h.v,0)+'</span></div>';
-  tip('Állj a célpontra, nyomd le a gombot, húzd hátra, lendítsd fel, engedd el.');
+  tip(how());
   for(;;){
     hud();const[r,aim,from]=await await1();if(my!==tok)return;
     if(v.length===3){v=[];V.darts=[];}
@@ -141,7 +149,7 @@ async function play(){
     press=!t&&fin?(md?3:M.rem[0]<=60?2:1.4):1;
     let r=null,skip=false;
     if(t){if(!(await Promise.race([wait(550*sp()),new Promise(q=>skipAI=()=>{skip=true;q();})]),ok()))return;skipAI=()=>{skip=true;};}
-    else if(M.st[0].darts<3)tip('Nyomd le a célponton, húzd hátra, lendítsd felfelé, engedd el.');
+    else if(M.st[0].darts<3)tip(how());
     while(!r||!r.end){
       let x,y,from=null,w=t;
       if(!t){const q=await await1();if(!ok())return;[x,y]=land(q[0],q[1]);from=q[2];if(L.mode!=='x'){S.map.push([Math.round(x),Math.round(y)]);if(S.map.length>400)S.map.shift();}}
@@ -192,7 +200,7 @@ let acts={};
 function show(html,a){
   In={on:false,cb:null};drop();V.aim=null;cv.classList.remove('aim');tip('');$('#ban').className='';skipAI=null;
   if(html===null){ui.classList.remove('on');ui.innerHTML='';tv.classList.add('on');snd();return;}
-  tok++;tv.classList.remove('on');acts=a||{};ui.innerHTML=html;ui.classList.add('on');ui.scrollTop=0;Snd.hall(0);
+  tok++;tv.classList.remove('on');acts=a||{};ui.innerHTML=html;ui.classList.add('on');ui.scrollTop=0;const sel=ui.querySelector('nav [aria-selected=true]');if(sel)sel.parentNode.scrollLeft=sel.offsetLeft-sel.parentNode.offsetLeft-40;Snd.hall(0);
 }
 const snd=()=>$('#bsnd').textContent=S.set.snd?'Hang be':'Hang ki';
 function toggleSnd(){S.set.snd=!S.set.snd;Snd.set(S.set.snd);save();snd();}
@@ -312,7 +320,7 @@ function goal(C){
 }
 function tCal(C){
   const inf=X.CAL.map((_,s)=>X.slotInfo(C,s));
-  return'<div class="wrap"><table><tr><th>Mikor</th><th>Torna</th><th class="r">Győztes díja</th><th>Neked</th></tr>'+inf.map((i,s)=>{const d=C.res.find(r=>r[0]===C.year&&r[1]===s),t=d&&d[2]?X.T[d[2]]:i.t;
+  return'<div class="wrap"><table class="cal"><tr><th>Mikor</th><th>Torna</th><th class="r">Győztes díja</th><th>Neked</th></tr>'+inf.map((i,s)=>{const d=C.res.find(r=>r[0]===C.year&&r[1]===s),t=d&&d[2]?X.T[d[2]]:i.t;
    return'<tr class="'+(s===C.slot?'now':'')+'"><td>'+i.month+'</td><td>'+t.nm+' <span class="mu">'+t.city+'</span></td><td class="r">'+(winPr(t)?gbp(winPr(t)):'–')+'</td><td>'+(d?(d[2]?esc(d[3])+(d[4]?', '+gbp(d[4]):''):'<span class="mu">nem indultál</span>'):i.ok?'<span class="good">indulhatsz</span>':'<span class="mu">'+i.why+'</span>')+'</td></tr>';}).join('')+'</table></div>';
 }
 function tRank(C){

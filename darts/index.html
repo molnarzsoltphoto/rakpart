@@ -23,8 +23,8 @@
 @font-face{font-family:"Saira";font-weight:600;font-display:swap;src:url(fonts/saira-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2212}
 :root{color-scheme:dark;--bg:#0b4a52;--ac:#ffd21f;--ink:#10201f;--paper:#fbfaf4;--deep:#06272b;--line:#1b5961;--soft:#b9d4d3;--good:#57d38c;--bad:#ff8d7a}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--deep);color:var(--paper);font:16px/1.45 Saira,system-ui,sans-serif;font-variant-numeric:tabular-nums}
-#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--deep);color:var(--paper);font:16px/1.45 Saira,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #c.aim{cursor:none}
 h1,h2,h3,.d{font-family:"Saira Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
 p{margin:0}
@@ -52,7 +52,7 @@ label{display:grid;gap:4px;font-weight:500}
 .top h1{font-size:42px}
 .facts{display:flex;gap:22px;flex-wrap:wrap}.facts div{line-height:1.15}.facts b{display:block;font:700 26px/1.1 "Saira Condensed","Arial Narrow",sans-serif}
 nav{display:flex;gap:2px;overflow-x:auto;margin:0 0 22px;border-bottom:3px solid var(--line)}
-nav button{background:none;border-radius:0;white-space:nowrap;padding:8px 16px}
+nav button{flex:none;background:none;border-radius:0;white-space:nowrap;padding:8px 16px}
 nav button[aria-selected=true]{background:var(--line);box-shadow:inset 0 -3px var(--ac)}
 .next{background:var(--ev);padding:26px clamp(18px,3vw,34px);border-radius:4px;display:grid;gap:12px;margin-bottom:26px}
 .next h2{font-size:clamp(38px,6vw,64px);font-weight:800;line-height:.95}
@@ -103,13 +103,24 @@ tr.now td{background:var(--line)}
 @keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 #tip{position:fixed;left:50%;top:22px;transform:translateX(-50%);background:var(--paper);color:var(--ink);padding:9px 16px;border-radius:3px;max-width:min(560px,46vw);text-align:center;font-weight:500;pointer-events:none;display:none}
 #tip.on{display:block}
-@media(max-width:900px),(max-aspect-ratio:11/10){
+@media(max-aspect-ratio:11/10){
  #sb{left:8px;right:8px;width:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px))}
  .pl{height:42px;font-size:20px}.vis{height:34px}.hd{font-size:15px}
- #fb{display:none}#bug{left:10px;top:10px}#bug b{font-size:19px}#bug span{font-size:12px}#ctl{right:8px;top:8px}#ctl button{padding:6px 11px}
- #tip{top:70px;max-width:92vw;width:max-content;font-size:14px}#ban.low{bottom:210px}
+ #fb{left:8px;right:8px;top:var(--under);bottom:auto;width:auto;padding:0;background:none;display:flex;justify-content:center;gap:18px;font:700 19px/1.2 "Saira Condensed",sans-serif;text-shadow:0 1px 3px #000}#fb .bar{display:none}#fb>div>span:last-child:not(:first-child){display:none}#bug{left:10px;top:10px}#bug b{font-size:19px}#bug span{font-size:12px}#ctl{right:8px;top:8px}#ctl button{padding:6px 11px}
+ #tip{top:var(--under);max-width:94vw;width:max-content;font-size:14px;line-height:1.3;padding:7px 12px;z-index:2}#ban.low{bottom:178px}#ban.low div{font-size:25px;padding:8px 16px 10px;text-align:center}
 }
-@media(max-height:560px){#fb{display:none}.pl{height:36px}.vis{height:28px}.hd{display:none}#sb{bottom:8px;width:300px}}
+@media(max-height:560px) and (min-aspect-ratio:11/10){
+ #bug{left:calc(8px + env(safe-area-inset-left,0px));top:8px}#bug b{font-size:19px}#bug span{font-size:12px}
+ #ctl{right:calc(8px + env(safe-area-inset-right,0px));top:8px}#ctl button{padding:6px 11px}
+ #sb{left:calc(8px + env(safe-area-inset-left,0px));bottom:8px;width:min(27vw,250px)}
+ .pl{height:36px;font-size:18px;grid-template-columns:14px 1fr auto auto 58px}.pl .n2{width:26px}.pl .rm{font-size:26px}.pl .nm{padding-left:4px}.vis{height:30px}.vis span{font-size:18px}.hd{display:none}
+ #fb{right:calc(8px + env(safe-area-inset-right,0px));bottom:8px;width:min(24vw,200px);padding:8px 10px;font-size:13px}#fb>div>span:last-child:not(:first-child){display:none}
+ #tip{left:calc(8px + env(safe-area-inset-left,0px));top:66px;transform:none;max-width:26vw;font-size:13px;line-height:1.3;padding:8px 10px;text-align:left}
+ #ban.low{bottom:20px}#ban.low div{font-size:24px}
+ .home{gap:12px;padding-top:16px;padding-bottom:16px;justify-content:flex-start}.home h1{font-size:52px}.menu{flex-direction:row;flex-wrap:wrap}.menu button{min-width:0}
+ .sheet{padding-left:calc(16px + env(safe-area-inset-left,0px));padding-right:calc(16px + env(safe-area-inset-right,0px))}
+}
+@media(max-width:560px){.cal td:nth-child(3),.cal th:nth-child(3),.cal td:nth-child(2) .mu{display:none}.next{padding:20px 16px}.vs{gap:8px}.vs h2{font-size:26px}.sheet td,.sheet th{padding:7px 5px}.sheet table{font-size:15px}.top h1{font-size:36px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -121,6 +132,6 @@ tr.now td{background:var(--line)}
   <div id="sb"></div><div id="fb"></div><div id="ban" aria-live="polite"><div></div></div>
 </div>
 <main id="ui"></main>
-<script src="engine.js?v=2"></script><script src="players.js?v=2"></script><script src="career.js?v=2"></script><script src="stage.js?v=2"></script><script src="game.js?v=2"></script>
+<script src="engine.js?v=3"></script><script src="players.js?v=3"></script><script src="career.js?v=3"></script><script src="stage.js?v=3"></script><script src="game.js?v=3"></script>
 </body>
 </html>
