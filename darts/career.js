@@ -17,7 +17,7 @@ const T={
  pc:{nm:'Players Championship',city:'Barnsley',n:128,pr:PC,ft:[6,6,6,6,6,7,8],cost:250,type:'tour',rk:1,col:['#0b4a52','#ffd21f']},
  ct:{nm:'Challenge Tour',city:'Leicester',n:64,pr:CT,ft:[5,5,5,5,5,5],cost:100,type:'ct',col:['#4b3a1e','#ffd21f'],desc:'Másodosztály. A szezon két legjobbja versenyengedélyt kap.'},
  uko:{nm:'Brit Open',city:'Minehead',n:128,open:1,pr:K([1,2.5,5,10,15,30,60,120]),ft:[6,6,10,10,10,11,11],cost:500,type:'open',rk:1,tv:1,col:['#7a1530','#ffe27a'],desc:'Nyílt torna: engedély nélkül is nevezhetsz, minden kört újrasorsolnak.'},
- pl:{nm:'Bajnokok Ligája',city:'nyolc város',league:1,n:8,pr:K([70,80,90,95,110,170,350]),ft:[6,10,11],cost:1500,type:'top',tv:1,col:['#4a1259','#ffb6ec'],desc:'A világ nyolc legjobbja körmérkőzésen, majd négyes döntőben.'},
+ pl:{nm:'Premier League',city:'nyolc város',league:1,n:8,pr:K([70,80,90,95,110,170,350]),ft:[6,10,11],cost:1500,type:'pl',tv:1,col:['#4a1259','#ffb6ec'],desc:'Meghívásos torna: a világranglista első négye és négy szabadkártyás. Körmérkőzés, majd négyes döntő.'},
  hul:{nm:'Magyar Szuperliga',city:'Budapest',league:1,n:8,pr:[300,400,500,600,1000,2000,5000],ft:[5,6,7],cost:0,type:'hul',tv:1,col:['#17513a','#ffd9d2'],desc:'Nyolcfős hazai bajnokság: hét forduló, majd elődöntő és döntő.'},
  et1:{nm:'Müncheni Nagydíj',city:'München',n:64,pr:ET,ft:[6,6,6,6,7,8],cost:500,type:'top',rk:1,col:['#1d4d8f','#ffe27a']},
  et2:{nm:'Prágai Open',city:'Prága',n:64,pr:ET,ft:[6,6,6,6,7,8],cost:450,type:'top',rk:1,col:['#6b2320','#ffd7a0']},
@@ -48,6 +48,19 @@ function ranking(C){
 const rankOf=(C,id=0)=>ranking(C).findIndex(r=>r.id===id)+1;
 const ctRank=C=>C.P.filter(p=>!p.tour&&(p.ct>0||p.id===0)).sort((a,b)=>b.ct-a.ct);
 
+/* Premier League-meghívók: a szezon elején dőlnek el. Első négy a ranglistáról, négy szabadkártya az előző szezon eredményei alapján */
+const TVB=75000;
+function form(C,p){
+  let s=0;for(const i in p.m[1])s+=p.m[1][i];
+  return s+TVB*C.hist.filter(h=>h[0]===C.year-1&&h[2]===p.nm&&T[h[1]].tv&&T[h[1]].rk).length;
+}
+function invites(C){
+  if(C.pl&&C.pl.y===C.year)return C.pl;
+  const rk=ranking(C).filter(r=>r.$>0),top=rk.slice(0,4).map(r=>r.id);
+  const rest=rk.slice(4).map(r=>({id:r.id,f:form(C,P(C,r.id))})).sort((a,b)=>b.f-a.f);
+  const i=rest.findIndex(r=>r.id===0);
+  return C.pl={y:C.year,ids:[...top,...rest.slice(0,4).map(r=>r.id)],res:rest.filter(r=>r.id).slice(4,5).map(r=>r.id),how:top.includes(0)?'rank':i>=0&&i<4?'wild':'',pos:i+1,gap:i>=4?rest[3].f-rest[i].f:0};
+}
 function status(C,t){
   const r=rankOf(C),card=!!C.card,no=why=>({ok:false,why});
   switch(t.type){
@@ -56,6 +69,7 @@ function status(C,t){
     case'tour':return card?{ok:true}:no('Versenyengedély kell hozzá.');
     case'open':return{ok:true};
     case'hul':return{ok:true};
+    case'pl':{const q=invites(C);return q.how?{ok:true,inv:q.how}:no('Idén nem kaptál meghívót.'+(q.pos?' A szabadkártyások rangsorában a '+q.pos+'. voltál, az első négy kap.':''));}
     case'top':if(t.home&&me(C).nat==='HUN')return{ok:true,wc:r>t.n};return r<=t.n&&money(C,me(C))>0?{ok:true}:no('A világranglista első '+t.n+' helyezettje indulhat. Te: '+r+'.');
     case'wcq':return r<=96&&money(C,me(C))>0?no('Ranglistáról már kijutottál a vb-re.'):{ok:true};
     case'wc':return(r<=96&&money(C,me(C))>0)||C.wcq===C.year?{ok:true}:no('Az első 96 közé kell kerülni, vagy megnyerni a selejtezőt.');
@@ -63,7 +77,7 @@ function status(C,t){
 }
 function slotInfo(C,s=C.slot){
   const ts=CAL[s].slice(1).map(k=>T[k]);
-  for(const t of ts){const q=status(C,t);if(q.ok)return{t,ok:true,wc:q.wc,month:CAL[s][0]};}
+  for(const t of ts){const q=status(C,t);if(q.ok)return{t,ok:true,wc:q.wc,inv:q.inv,month:CAL[s][0]};}
   const t=ts[0];return{t,ok:false,why:status(C,t).why,month:CAL[s][0]};
 }
 
@@ -76,6 +90,7 @@ function field(C,t,withMe){
   else if(t.type==='open')f=[...tr.slice(0,96),...ch].slice(0,n);
   else if(t.type==='wc')f=[...tr.slice(0,96),...shuffle([...tr.slice(96),...ch])].slice(0,n);
   else if(t.type==='wcq')f=shuffle([...tr.slice(100),...ch]).slice(0,n);
+  else if(t.type==='pl'){const q=invites(C),o=q.ids.filter(i=>i);f=(o.length<n?[...o,...q.res]:o).slice(0,n);}
   else if(t.type==='hul'){f=C.P.filter(p=>p.id&&p.nat==='HUN').sort((a,b)=>b.avg-a.avg).map(p=>p.id).slice(0,n);f=[...f,...ch.filter(i=>!f.includes(i))].slice(0,n);}
   else f=tr.slice(0,n);
   if(withMe)f.push(0);
@@ -185,7 +200,7 @@ function seasonEnd(C){
     if(i)p.avg=+clamp(p.avg+(p.base-p.avg)*.15+E.gauss()*1.2,64,104).toFixed(1);
   });
   C.years.push({y:C.year,rank:mine,$:C.yr.$,ti:C.yr.ti,w:C.yr.w,l:C.yr.l,avg:C.yr.d?C.yr.p/C.yr.d*3:0});
-  C.year++;C.slot=0;C.yr=yr();C.sum=sum;C.hist=C.hist.slice(-120);C.res=C.res.filter(r=>r[0]>=C.year-1);
+  C.year++;C.slot=0;sum.pl=invites(C).how;C.yr=yr();C.sum=sum;C.hist=C.hist.slice(-120);C.res=C.res.filter(r=>r[0]>=C.year-1);
 }
 const yr=()=>({$:0,ti:0,w:0,l:0,p:0,d:0,ev:0});
 /* a valódi kétéves pénzdíj elosztása a ranglistás tornák között, hogy szezon közben fokozatosan évüljön el */
@@ -212,6 +227,6 @@ const GEAR=[
  {nm:'Nyilak',ds:'Kisebb oldalirányú hiba',lv:['Kocsmai sárgaréz','80% volfrám, 23 g','90% volfrám, 22 g','95% volfrám, saját széria'],pr:[0,2500,15000,80000],f:[1,.92,.85,.78]},
  {nm:'Edző',ds:'Kevésbé bünteti a rossz tempót',lv:['Nincs edző','Klubedző, heti egy óra','Volt profi','Teljes stáb'],pr:[0,4000,22000,110000],f:[1,.92,.85,.78]},
  {nm:'Mentális tréning',ds:'Kisebb kézremegés kiszállónál',lv:['Semmi','Légzőgyakorlatok','Sportpszichológus','Állandó mentális stáb'],pr:[0,3000,16000,70000],f:[1,.75,.55,.35]}];
-const X={ROSTER,migrate,T,CAL,GEAR,create,ranking,rankOf,ctRank,money,slotInfo,status,enter,closeSlot,round,opp,inIt,finish,roundName,sorted,pairs,start,fmt,P,me};
+const X={invites,ROSTER,migrate,T,CAL,GEAR,create,ranking,rankOf,ctRank,money,slotInfo,status,enter,closeSlot,round,opp,inIt,finish,roundName,sorted,pairs,start,fmt,P,me};
 if(typeof module!=='undefined')module.exports=X;else root.X=X;
 })(this);

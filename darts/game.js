@@ -307,7 +307,7 @@ function tNext(C){
   const i=X.slotInfo(C),t=i.t,last=C.hist.filter(h=>h[1]===t.k&&h[2]).slice(-1)[0];
   return'<section class="next" style="--ev:'+t.col[0]+'"><div>'+t.city+', '+C.year+'. '+i.month+'</div><h2 style="color:'+t.col[1]+'">'+t.nm+'</h2>'+(t.desc?'<p>'+t.desc+'</p>':'')+
   '<div class="facts"><div><b>'+t.n+'</b>játékos</div>'+(winPr(t)?'<div><b>'+gbp(winPr(t))+'</b>a győztesnek</div>':'')+'<div><b>'+gbp(t.cost)+'</b>úti- és szállásköltség</div>'+(last&&t.k!=='wcq'?'<div><b>'+esc(last[2])+'</b>legutóbbi győztes</div>':'')+'</div>'+
-  (i.ok?(i.wc?'<p>Szabadkártyával indulsz.</p>':'')+'<div class="row"><button class="go" data-a="in">Nevezek</button><button data-a="skip">Kihagyom</button></div>':'<p><strong>Most nem indulhatsz.</strong> '+i.why+'</p><div class="row"><button class="go" data-a="skip">Tovább a következőre</button></div>')+'</section><div class="cols"><div><h3>Ami most számít</h3><p>'+goal(C)+'</p></div><div><h3>Idei mérleg</h3><p>'+C.yr.w+' győzelem, '+C.yr.l+' vereség, '+gbp(C.yr.$)+' pénzdíj'+(C.yr.d?', átlag: '+f1(C.yr.p/C.yr.d*3):'')+'.</p></div></div>';
+  (i.ok?(i.wc?'<p>Szabadkártyával indulsz.</p>':'')+(i.inv?'<p><strong>Meghívót kaptál.</strong> '+(i.inv==='rank'?'A világranglista első négyében kezdted az évet.':'A tavalyi eredményeid alapján tiéd az egyik szabadkártya.')+'</p>':'')+'<div class="row"><button class="go" data-a="in">'+(i.inv?'Elfogadom a meghívást':'Nevezek')+'</button><button data-a="skip">Kihagyom</button></div>':'<p><strong>Most nem indulhatsz.</strong> '+i.why+'</p><div class="row"><button class="go" data-a="skip">Tovább a következőre</button></div>')+'</section><div class="cols"><div><h3>Ami most számít</h3><p>'+goal(C)+'</p></div><div><h3>Idei mérleg</h3><p>'+C.yr.w+' győzelem, '+C.yr.l+' vereség, '+gbp(C.yr.$)+' pénzdíj'+(C.yr.d?', átlag: '+f1(C.yr.p/C.yr.d*3):'')+'.</p></div></div>';
 }
 function goal(C){
   const r=X.rankOf(C),l=X.ranking(C),m=X.money(C,X.me(C)),gap=n=>gbp(Math.max(0,l[n-1].$-m)+1);
@@ -315,7 +315,7 @@ function goal(C){
   if(r>96)return'Az első 96 hely ér közvetlen vb-indulást. Ehhez '+gap(96)+' hiányzik.';
   if(r>64)return'Az engedélyed megtartásához és a nagydíjakhoz az első 64 közé kell kerülnöd, ehhez '+gap(64)+' hiányzik.';
   if(r>32)return'Az első 32 indulhat a nagy tévés tornákon, ehhez '+gap(32)+' hiányzik.';
-  if(r>8)return'Az első nyolcat hívják meg a Bajnokok Ligájába. Ehhez '+gap(8)+' hiányzik.';
+  if(r>4)return'A Premier League-be az első négy automatikusan bekerül, ehhez '+gap(4)+' hiányzik. További négy szabadkártyát az idei eredmények alapján osztanak: a pénzdíj és a megnyert tévés tornák számítanak.';
   return r>1?'A világelsőséghez '+gap(1)+' hiányzik.':'Világelső vagy. Most az a kérdés, meddig.';
 }
 function tCal(C){
@@ -358,7 +358,7 @@ function tour(){
 function seasonSum(){
   const C=S.car,s=C.sum;V.scene(true,MAIN);
   const k={kept:'Az első 64-ben végeztél, a versenyengedélyed megmaradt.',lost:'Nem voltál az első 64-ben, a versenyengedélyed elveszett. Januárban jöhet újra a Q-School.',has:'A versenyengedélyed jövőre is él.',ct:'A Challenge Tour első két helyezettjeként versenyengedélyt kaptál.',none:'Versenyengedélyed nincs. Januárban új esély jön a Q-Schoolon.'}[s.card];
-  show('<div class="sheet"><div class="top"><h1>Szezonzárás, '+s.year+'</h1></div><div class="facts" style="margin-bottom:22px"><div><b>'+(s.$?s.rank+'.':'–')+'</b>világranglista</div><div><b>'+gbp(s.$)+'</b>pénzdíj</div><div><b>'+s.w+'–'+s.l+'</b>mérleg</div><div><b>'+(s.d?f1(s.p/s.d*3):'–')+'</b>átlag</div><div><b>'+s.ti+'</b>cím</div></div><p style="margin-bottom:6px">'+k+'</p><p style="margin-bottom:24px">Szponzori pénz a következő évre: '+gbp(s.spons)+'.</p><h3>A világ legjobbjai</h3><table style="margin-bottom:24px">'+s.top.map((x,i)=>'<tr><td>'+(i+1)+'.</td><td>'+esc(x[0])+'</td><td class="r">'+gbp(x[1])+'</td></tr>').join('')+'</table><button class="go" data-a="ok">'+'Kezdődjön '+C.year+'</button></div>',{ok:()=>{C.sum=null;save();career('most');}});
+  show('<div class="sheet"><div class="top"><h1>Szezonzárás, '+s.year+'</h1></div><div class="facts" style="margin-bottom:22px"><div><b>'+(s.$?s.rank+'.':'–')+'</b>világranglista</div><div><b>'+gbp(s.$)+'</b>pénzdíj</div><div><b>'+s.w+'–'+s.l+'</b>mérleg</div><div><b>'+(s.d?f1(s.p/s.d*3):'–')+'</b>átlag</div><div><b>'+s.ti+'</b>cím</div></div><p style="margin-bottom:6px">'+k+'</p>'+(s.pl?'<p style="margin-bottom:6px"><strong style="color:var(--ac)">Meghívót kaptál a Premier League-be!</strong> '+(s.pl==='rank'?'A világranglista első négyében végeztél.':'Az eredményeid alapján szabadkártyával hívtak meg.')+'</p>':'')+'<p style="margin-bottom:24px">Szponzori pénz a következő évre: '+gbp(s.spons)+'.</p><h3>A világ legjobbjai</h3><table style="margin-bottom:24px">'+s.top.map((x,i)=>'<tr><td>'+(i+1)+'.</td><td>'+esc(x[0])+'</td><td class="r">'+gbp(x[1])+'</td></tr>').join('')+'</table><button class="go" data-a="ok">'+'Kezdődjön '+C.year+'</button></div>',{ok:()=>{C.sum=null;save();career('most');}});
 }
 addEventListener('pagehide',()=>{if(S.live&&S.live.snap){const m=S.live.M;S.live.M=JSON.parse(S.live.snap);save();S.live.M=m;}});
 /* meccs közben a mentés mindig a dobáskör elejét őrzi */
