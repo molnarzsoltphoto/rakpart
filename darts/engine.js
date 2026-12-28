@@ -31,21 +31,51 @@ function path(rem,n){
   const k=rem*4+n;if(k in memo)return memo[k];
   let best=null;
   if(n>0&&rem>=2&&rem<=170){
-    if(rem===50)best={c:6.2,p:['Bull']};
-    if(rem<=40&&rem%2===0)best={c:1.2+(DC[rem/2]||2.3),p:['D'+rem/2]};
+    if(rem===50)best={c:7.4,p:['Bull']};
+    if(rem<=40&&rem%2===0)best={c:2.2+(DC[rem/2]||2.3),p:['D'+rem/2]};
     if(n>1)for(const[l,v,c]of SEG){
       if(rem-v<2)continue;const q=path(rem-v,n-1);if(!q)continue;
-      const cc=1.2+c+q.c;if(!best||cc<best.c-1e-9)best={c:cc,p:[l,...q.p]};
+      const cc=2.2+c+q.c;if(!best||cc<best.c-1e-9)best={c:cc,p:[l,...q.p]};
     }
   }
   return memo[k]=best;
 }
 const checkout=(rem,n=3)=>{const q=path(rem,n);return q?q.p:null;};
+/* legfeljebb k eltérő kiszálló út, a legjobbal az élen; mind más nyíllal indul */
+const omemo={};
+function options(rem,n=3,k=3){
+  const key=rem+'/'+n+'/'+k;if(omemo[key])return omemo[key];
+  const b=path(rem,n);if(!b)return omemo[key]=[];
+  const all=[],val=l=>l==='Bull'?50:parseInt(l.replace(/\D/g,''),10)*(l[0]==='T'?3:1),rec=(r,m,pre,c)=>{
+    if(r===50)all.push({c:c+7.4,p:[...pre,'Bull']});
+    if(r<=40&&r%2===0)all.push({c:c+2.2+(DC[r/2]||2.3),p:[...pre,'D'+r/2]});
+    if(m>1)for(const[l,v,q]of SEG)if(r-v>=2&&r-v<=110&&c+q<b.c+3)rec(r-v,m-1,[...pre,l],c+2.2+q);
+  };
+  rec(rem,Math.max(b.p.length,rem===50?1:0),[],0);
+  /* a nagyobb értékű nyíl megy előre, mint a tévében; a sorrend önmagában nem új út */
+  const id=p=>p.slice(0,-1).sort().join()+'|'+p[p.length-1],out=[b.p],seen=new Set([id(b.p)]);
+  all.sort((x,y)=>x.c-y.c);
+  if(b.p.length>1)for(const q of all){if(out.length>=k||q.c>b.c+2.6)break;const i=id(q.p);if(seen.has(i))continue;seen.add(i);out.push([...q.p.slice(0,-1).sort((x,y)=>val(y)-val(x)),q.p[q.p.length-1]]);}
+  return omemo[key]=out;
+}
+/* kilencnyilas: legalább egy teljes kör után megvan-e még az esély; a hátralévő nyilak útja */
+function run(rem,k){
+  if(k<=3)return checkout(rem,k);
+  if(rem>60*(k-3)+170)return null;
+  for(const[l,v]of[['T20',60],['T19',57],['T18',54],['T17',51],['Bull',50]]){const p=run(rem-v,k-1);if(p)return[l,...p];}
+  return null;
+}
+function nine(M,t){
+  const d=M.ld[t];if(d<3||d>8||!M.rem[t]||M.over)return null;
+  const p=run(M.rem[t],9-d);if(!p)return null;
+  const h=(M.log&&M.log[t]||[]).slice();while(h.length<d)h.unshift('✓');
+  return{hit:h,need:p,left:9-d};
+}
 function aiTarget(rem,left,needOpen){
   if(needOpen)return'D20';
   const p=checkout(rem,left);if(p)return p[0];
-  if(rem>=230)return'T20';
-  const c=q=>q<2?99:(path(q,3)||{c:q>170?16+(q-170)/60:18}).c;
+  if(rem>=230||(rem>170&&left>1))return'T20';
+  const c=q=>q<2?99:(path(q,3)||{c:q>170?20+(q-170)/60:22}).c;
   let b='T20',bc=1e9;
   for(let n=20;n;n--){
     if(rem-3*n>=2){const s=.42*c(rem-3*n)+.58*c(rem-n)-n*.12;if(s<bc)bc=s,b='T'+n;}
@@ -68,7 +98,7 @@ function aiThrow(rem,left,needOpen,sigma){
 const newStats=()=>({darts:0,pts:0,f9d:0,f9p:0,dAtt:0,dHit:0,s180:0,s140:0,s100:0,hi:0,best:0,legs:0});
 function newMatch(o){
   return{names:o.names,legsTo:o.legsTo,setsTo:o.setsTo||1,doubleIn:!!o.doubleIn,rem:[501,501],open:[!o.doubleIn,!o.doubleIn],
-    legs:[0,0],sets:[0,0],tot:[0,0],turn:o.first||0,legStart:o.first||0,setStart:o.first||0,ld:[0,0],visit:[],vs:0,from:501,vOpen:!o.doubleIn,
+    legs:[0,0],sets:[0,0],tot:[0,0],turn:o.first||0,legStart:o.first||0,setStart:o.first||0,ld:[0,0],visit:[],vs:0,from:501,vOpen:!o.doubleIn,log:[[],[]],
     st:[newStats(),newStats()],over:false,win:-1};
 }
 function dart(M,h){
@@ -79,7 +109,7 @@ function dart(M,h){
   if((rem<=40&&rem%2===0)||(rem===50&&h.r<45))s.dAtt++;
   s.darts++;M.ld[t]++;
   const f9=M.ld[t]<=9;if(f9)s.f9d++;
-  M.visit.push(h.l);
+  M.visit.push(h.l);(M.log=M.log||[[],[]])[t].push(h.l);
   const ns=rem-v;
   if(ns<0||ns===1||(ns===0&&h.m!==2)){
     M.rem[t]=M.from;M.open[t]=M.vOpen;s.pts-=M.vs;if(f9)s.f9p-=M.vs;M.vs=0;
@@ -87,7 +117,7 @@ function dart(M,h){
   }
   M.rem[t]=ns;M.vs+=v;s.pts+=v;if(f9)s.f9p+=v;
   if(ns===0){
-    s.dHit++;s.legs++;s.hi=Math.max(s.hi,M.from);if(!s.best||M.ld[t]<s.best)s.best=M.ld[t];
+    s.dHit++;s.legs++;s.hi=Math.max(s.hi,M.from);if(!s.best||M.ld[t]<s.best)s.best=M.ld[t];if(M.ld[t]===9)s.nine=(s.nine||0)+1;
     tally(s,M.vs);
     M.legs[t]++;M.tot[t]++;
     const r={end:true,leg:true,score:M.vs,checkout:M.from,darts:M.ld[t],legNo:M.legs[0]+M.legs[1]};
@@ -107,7 +137,7 @@ function next(M){
   if(!legDone){M.turn^=1;return;}
   if(M.legs[0]>=M.legsTo||M.legs[1]>=M.legsTo){M.legs=[0,0];M.setStart^=1;M.legStart=M.setStart;}
   else M.legStart^=1;
-  M.turn=M.legStart;M.rem=[501,501];M.ld=[0,0];M.open=[!M.doubleIn,!M.doubleIn];
+  M.turn=M.legStart;M.rem=[501,501];M.ld=[0,0];M.log=[[],[]];M.open=[!M.doubleIn,!M.doubleIn];
 }
 const avg=s=>s.darts?s.pts/s.darts*3:0;
 
@@ -118,6 +148,6 @@ function sigmaFor(a){
   for(let i=1;i<SIG.length;i++)if(a<=SIG[i][0]){const[a0,s0]=SIG[i-1],[a1,s1]=SIG[i];return s0+(s1-s0)*(a-a0)/(a1-a0);}
   return SIG[SIG.length-1][1];
 }
-const E={ORDER,R,hit,pos,checkout,aiTarget,aiThrow,gauss,newMatch,newStats,dart,next,avg,sigmaFor};
+const E={ORDER,R,hit,pos,checkout,options,nine,aiTarget,aiThrow,gauss,newMatch,newStats,dart,next,avg,sigmaFor};
 if(typeof module!=='undefined')module.exports=E;else root.E=E;
 })(this);
