@@ -27,3 +27,14 @@ Kikötői merge-játék iPadre (és bármilyen böngészőre). Koppints a gener�
 - **Statisztika (📊):** napi játékidő, körök, energia, ★; az „Adatok másolása” gombbal kimásolható a tempó hangolásához.
 
 A játékállás az eszközön, a böngésző tárhelyén mentődik. A főképernyőre tett app és a Safari külön mentést használ.
+
+## Kilencnyilas (darts)
+
+Lendítős 501-es darts, karrierrel: https://molnarzsoltphoto.github.io/rakpart/darts/
+
+- `engine.js`: tábla, szabályok, kiszállók, gépi dobás
+- `career.js`: játékosok, naptár, ranglista, pénzdíjak (a játékosok és tornák kitaláltak)
+- `stage.js`: rajzolás és hangok
+- `game.js`: dobásmechanika, meccsmenet, képernyők
+
+A betűkészlet (Saira) SIL OFL licencű, lásd `darts/fonts/OFL.txt`.
